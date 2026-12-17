@@ -1,6 +1,6 @@
 // store.js — estado de la app, persistencia local (IndexedDB) y altas/bajas/modificaciones.
 // Todo funciona sin conexión; la sincronización con OneDrive (nube.js) trabaja sobre este estado.
-import { docVacio, normalizar, TABLAS } from './merge.js';
+import { docVacio, normalizar, TABLAS, GRUPO_ID, grupoFamiliar } from './merge.js';
 import { planInicial } from './seed.js';
 import { uid, ahora, norm, cmpCodigo, r2 } from './util.js';
 import { idCotizacion } from './cotizaciones.js';
@@ -78,7 +78,7 @@ export async function iniciar() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistir(true); });
 }
 
-export const inicializada = () => !!S.db && (S.db.miembros || []).some(m => !m._d);
+export const inicializada = () => !!S.db && (S.db.miembros || []).some(m => !m._d && m.id !== GRUPO_ID);
 
 // ---------- Base nueva ----------
 export function crearBaseNueva({ hogar, nombre, parentesco = 'Titular', monedaBase = 'ARS' }) {
@@ -86,7 +86,7 @@ export function crearBaseNueva({ hogar, nombre, parentesco = 'Titular', monedaBa
   d.config.monedaBase = monedaBase; d.config._u = ahora();
   d.cuentas = planInicial();
   const t = ahora(), id = uid();
-  d.miembros = [{ id, nombre, parentesco, color: 0, activo: true, _c: t, _u: t, _by: id }];
+  d.miembros = [{ id, nombre, parentesco, color: 0, activo: true, _c: t, _u: t, _by: id }, grupoFamiliar()];
   S.db = d; guardarAjustes({ yo: id, sucio: true }, true);
   persistir(); emitir('datos'); return id;
 }
@@ -148,6 +148,12 @@ export function marcarSucio() { S.aj.sucio = true; S.vDatos++; volcarAjustes(); 
 export const vivos = t => S.db[t].filter(r => !r._d);
 export const porId = (t, id) => S.db[t].find(r => r.id === id);
 export const yo = () => (S.db ? S.db.miembros.find(m => m.id === S.aj.yo && !m._d) : null);
+// Primer color de la paleta (0 a 6; el 7, gris, es del Grupo Familiar) que ningún miembro usa todavía.
+export function colorLibre() {
+  const usados = new Set(S.db.miembros.filter(m => !m._d).map(m => Number(m.color) || 0));
+  for (let i = 0; i < 7; i++) if (!usados.has(i)) return i;
+  return S.db.miembros.filter(m => !m._d).length % 7;
+}
 
 export function usoDe(tabla, id) {
   const m = S.db.movimientos.filter(x => !x._d);
@@ -156,7 +162,7 @@ export function usoDe(tabla, id) {
       + S.db.presupuestos.filter(p => !p._d && p.conceptoId === id).length + S.db.cuentas.filter(c => !c._d && c.padre === id).length;
     case 'proveedores': return m.filter(x => x.proveedorId === id).length;
     case 'beneficiarios': return m.filter(x => x.beneficiarioId === id).length;
-    case 'miembros': return m.filter(x => x.miembroId === id).length;
+    case 'miembros': return m.filter(x => x.miembroId === id).length + S.db.cuentas.filter(c => !c._d && c.miembroId === id).length;
     default: return 0;
   }
 }

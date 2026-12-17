@@ -2,7 +2,7 @@
 import { S, config, modificarConfig, guardarAjustes, vivos, recuperar, kvBorrarTodo } from '../store.js';
 import * as N from '../nube.js';
 import * as C from '../calc.js';
-import { estadisticas } from '../merge.js';
+import { estadisticas, GRUPO_ID } from '../merge.js';
 import { registrar, pintar } from '../nav.js';
 import { ico, hoja, confirmar, aviso, acciones, formularios, cambios, valores, toast, copiar, descargar, opciones } from '../ui.js';
 import { esc, MONEDAS, fmtFecha, fmtMonto, stamp, simbolo } from '../util.js';
@@ -100,7 +100,7 @@ function seccionHogar() {
   return `<div class="card"><h3>Hogar y perfil</h3>
     <label class="campo"><span>Nombre del hogar</span><input data-chg="aj-hogar" value="${esc(c.hogar || '')}" maxlength="40"></label>
     <label class="campo"><span>Moneda principal</span><select data-chg="aj-moneda">${opciones(MONEDAS.map(m => ({ v: m, t: `${m} (${simbolo(m)})` })), c.monedaBase)}</select></label>
-    <label class="campo" style="margin-bottom:0"><span>Este dispositivo es de</span><select data-chg="aj-yo">${opciones(vivos('miembros').map(m => ({ v: m.id, t: m.nombre })), S.aj.yo, 'Elegir…')}</select></label></div>`;
+    <label class="campo" style="margin-bottom:0"><span>Este dispositivo es de</span><select data-chg="aj-yo">${opciones(vivos('miembros').filter(m => m.id !== GRUPO_ID).map(m => ({ v: m.id, t: m.nombre })), S.aj.yo, 'Elegir…')}</select></label></div>`;
 }
 cambios({
   'aj-hogar': el => { modificarConfig({ hogar: parecido(el.value) || 'Mi hogar' }); toast('Guardado'); },

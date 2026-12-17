@@ -3,6 +3,7 @@ import { S, iniciar as iniciarDatos, inicializada, yo, onCambio, guardarAjustes 
 import * as N from './nube.js';
 import { NAV, ir, pintar } from './nav.js';
 import { ico, acciones, toast, $ } from './ui.js';
+import './calcui.js';
 import './vistas/inicio.js';
 import './vistas/movimientos.js';
 import './vistas/reportes.js';

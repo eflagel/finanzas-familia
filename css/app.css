@@ -151,3 +151,24 @@ ol.pasos{padding-left:20px;line-height:1.55} ol.pasos li{margin-bottom:6px}
 @media (prefers-color-scheme:dark){.sync.pend{background:#3b2f0b;color:#fcd34d}.sync.off{background:#2a3640;color:#cbd5e1}.sync.err{background:#3f1515;color:#fca5a5}}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--brd);font-size:14px} .kv:last-child{border-bottom:0} .kv span:first-child{color:var(--tx2)} .kv span:last-child{text-align:right;word-break:break-word}
 @media (max-width:560px){ .grid.g3{grid-template-columns:1fr;gap:6px} .grid.g3>.kpi{display:flex;justify-content:space-between;align-items:baseline;padding:10px 14px} .grid.g3>.kpi b{margin:0;font-size:18px;white-space:nowrap} }
+
+/* ---- Cuentas dentro de los campos de importe (js/calcui.js) ---- */
+.campo small.calc-res{display:block;color:var(--pri-d);font-weight:650;font-size:13px;font-variant-numeric:tabular-nums}
+.campo small.calc-res.err{color:var(--err);font-weight:600}
+.importe-grande+small.calc-res{text-align:right}
+@media (prefers-color-scheme:dark){.campo small.calc-res{color:var(--pri)}}
+.calc-bar{position:fixed;left:0;right:0;bottom:0;z-index:150;display:flex;gap:6px;padding:6px 8px;background:var(--card);border-top:1px solid var(--brd);box-shadow:0 -2px 10px rgba(0,0,0,.12)}
+.calc-bar button{flex:1;min-height:44px;border:1px solid var(--brd);border-radius:10px;background:var(--sub);font-size:21px;font-weight:650;cursor:pointer;touch-action:manipulation}
+.calc-bar button:active{background:var(--pri-l)}
+
+/* ---- Nota con "i" ---- */
+.info-i{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:none;color:var(--pri);cursor:pointer;vertical-align:middle}
+.info-i:hover,.info-i:focus-visible{background:var(--pri-l)}
+.tip{white-space:pre-line;position:fixed;z-index:160;padding:10px 12px;border-radius:10px;background:#1f2d36;color:#fff;font-size:13px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.3);pointer-events:none}
+
+/* ---- Plan de cuentas: color del miembro dueño ---- */
+.avatar.chica{width:18px;height:18px;font-size:10px}
+.fila.grupo{font-weight:700;background:var(--sub)}
+.fila.dueno{box-shadow:inset 4px 0 0 var(--mc);background:color-mix(in srgb,var(--mc) 10%,transparent)}
+.fila.dueno:hover{background:color-mix(in srgb,var(--mc) 18%,transparent)}
+.punto{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;vertical-align:baseline;margin-right:4px}

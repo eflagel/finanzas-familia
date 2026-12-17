@@ -31,7 +31,7 @@ function chipsActivos(idx) {
   const c = [];
   const add = (k, t) => c.push(`<button class="chip on" data-act="mv-quitar" data-k="${k}">${esc(t)} ${ico('x', 12)}</button>`);
   if (FM.cuentaId) add('cuentaId', idx.cuentas.get(FM.cuentaId)?.nombre || 'Cuenta');
-  if (FM.miembroId) add('miembroId', FM.miembroId === '-' ? 'Sin miembro' : idx.miembros.get(FM.miembroId)?.nombre || 'Miembro');
+  if (FM.miembroId) add('miembroId', C.nombreMiembro(idx, FM.miembroId === '-' ? '' : FM.miembroId));
   if (FM.rubroId) add('rubroId', 'Rubro: ' + (FM.rubroId === '-' ? 'sin concepto' : idx.cuentas.get(FM.rubroId)?.nombre));
   if (FM.conceptoId) add('conceptoId', FM.conceptoId === '-' ? 'Sin concepto' : idx.cuentas.get(FM.conceptoId)?.nombre || 'Concepto');
   if (FM.proveedorId) add('proveedorId', FM.proveedorId === '-' ? 'Sin proveedor' : idx.proveedores.get(FM.proveedorId)?.nombre || 'Proveedor');
@@ -55,7 +55,7 @@ function saldosCorridos(cuentaId) {
 
 function fila(m, idx, corr, monCorr) {
   const c = idx.cuentas.get(m.conceptoId), f = idx.cuentas.get(m.cuentaId), d = idx.cuentas.get(m.destinoId);
-  const prov = idx.proveedores.get(m.proveedorId), ben = idx.beneficiarios.get(m.beneficiarioId), mi = idx.miembros.get(m.miembroId);
+  const prov = idx.proveedores.get(m.proveedorId), ben = idx.beneficiarios.get(m.beneficiarioId), mi = idx.miembros.get(C.miembroDe(idx, m));
   const tit = m.detalle || (m.tipo === 'T' ? 'Transferencia' : c?.nombre || '(sin concepto)');
   const sub = [];
   if (m.tipo === 'T') sub.push(`${esc(f?.nombre || '?')} → ${esc(d?.nombre || '?')}`);
@@ -123,7 +123,7 @@ function filtrosForm() {
   void idx;
   return `<form id="f-filtros" data-form="mv-filtros">
     ${selectorCampo({ label: 'Cuenta de fondos', name: 'cuentaId', items: fondos.map(c => ({ v: c.id, t: `${c.nombre} (${c.moneda})` })), valor: FM.cuentaId, vacio: 'Todas' })}
-    ${selectorCampo({ label: 'Miembro de la familia', name: 'miembroId', items: vivos('miembros').map(m => ({ v: m.id, t: m.nombre })), valor: FM.miembroId, vacio: 'Todos' })}
+    ${selectorCampo({ label: 'Miembro de la familia', name: 'miembroId', items: [...vivos('miembros')].sort(C.ordenMiembros).map(m => ({ v: m.id, t: m.nombre })), valor: FM.miembroId, vacio: 'Todos' })}
     ${selectorCampo({ label: 'Rubro', name: 'rubroId', items: rubros.map(c => ({ v: c.id, t: c.nombre })), valor: FM.rubroId, vacio: 'Todos' })}
     <label class="campo"><span>Concepto</span><select name="conceptoId">${optsConceptos('G', FM.conceptoId, 'Todos')}${optsConceptos('I', FM.conceptoId, null)}</select></label>
     ${selectorCampo({ label: 'Proveedor', name: 'proveedorId', items: vivos('proveedores').map(p => ({ v: p.id, t: p.nombre })), valor: FM.proveedorId, vacio: 'Todos' })}

@@ -7,6 +7,13 @@ export const TABLAS = ['miembros', 'cuentas', 'proveedores', 'beneficiarios', 'm
 export const FORMATO = 'finanzas-familia';
 export const VERSION = 1;
 
+// "Grupo Familiar": miembro especial que representa a toda la familia. Es el dueño de lo que no se asigna a una persona.
+// Id fijo (como las cuentas del plan inicial) para que todos los dispositivos coincidan y no se duplique; _u: 0 para que
+// cualquier edición real (por ejemplo, cambiarle el color) gane siempre sobre el valor inicial.
+export const GRUPO_ID = 's:grupo';
+export const NOMBRE_GRUPO = 'Grupo Familiar';
+export const grupoFamiliar = () => ({ id: GRUPO_ID, nombre: NOMBRE_GRUPO, parentesco: 'Toda la familia', email: '', color: 7, activo: true, _c: 0, _u: 0, _by: '' });
+
 export function docVacio(hogar = 'Mi hogar') {
   const d = { formato: FORMATO, version: VERSION, id: uid(12), creado: new Date().toISOString(), config: { hogar, monedaBase: 'ARS', _u: 0 } };
   TABLAS.forEach(t => { d[t] = []; });
@@ -25,6 +32,16 @@ export function normalizar(doc) {
   const d = { ...doc };
   d.config = d.config || { hogar: 'Mi hogar', monedaBase: 'ARS', _u: 0 };
   TABLAS.forEach(t => { if (!Array.isArray(d[t])) d[t] = []; });
+  // El Grupo Familiar existe siempre que haya miembros (las bases anteriores a la versión 1.2 lo reciben acá).
+  // Si alguien lo eliminó o desactivó desde una versión vieja de la app, se restablece.
+  if (d.miembros.some(m => !m._d && m.id !== GRUPO_ID)) {
+    const g = d.miembros.find(m => m.id === GRUPO_ID);
+    if (!g) d.miembros = [...d.miembros, grupoFamiliar()];
+    else if (g._d || g.activo === false) {
+      const { _d, ...resto } = g; void _d;
+      d.miembros = d.miembros.map(m => (m === g ? { ...resto, activo: true, _u: Date.now() } : m));
+    }
+  }
   return d;
 }
 
@@ -80,5 +97,6 @@ export function restaurarComo(actual, copia, t, by = '') {
 export function estadisticas(doc) {
   const o = {};
   for (const t of TABLAS) o[t] = (doc[t] || []).filter(r => !r._d).length;
+  o.miembros = (doc.miembros || []).filter(r => !r._d && r.id !== GRUPO_ID).length;   // el Grupo Familiar no cuenta
   return o;
 }

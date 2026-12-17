@@ -10,7 +10,7 @@ export function torta(id, filas, mon, max = 8) {
   const top = filas.slice(0, max).map(f => ({ ...f }));
   const resto = filas.slice(max);
   if (resto.length) top.push({ nombre: 'Otros', total: resto.reduce((s, f) => s + f.total, 0), n: resto.reduce((s, f) => s + f.n, 0), pct: resto.reduce((s, f) => s + f.pct, 0) });
-  top.forEach((f, i) => { f.color = PALETA_GRAF[i % PALETA_GRAF.length]; });
+  top.forEach((f, i) => { f.color = f.color || PALETA_GRAF[i % PALETA_GRAF.length]; });
   graf(id, {
     type: 'doughnut',
     data: { labels: top.map(f => f.nombre), datasets: [{ data: top.map(f => f.total), backgroundColor: top.map(f => f.color), borderWidth: 0 }] },
