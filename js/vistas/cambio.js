@@ -3,6 +3,7 @@
 import { S, vivos, porId, baja, config, monedasEnUso, modificarConfig, guardarAjustes, guardarCotizacion, importarCotizaciones } from '../store.js';
 import * as C from '../calc.js';
 import { esc, fmtFecha, fmtTasa, hoy, parseTasa, fechaValida, simbolo, MONEDAS } from '../util.js';
+import { resolver } from '../calculo.js';
 import { idCotizacion, leerCotizacionesCSV, planearImportacion, resumenImportacion, normalizarUrlHoja } from '../cotizaciones.js';
 import { registrar, pintar, NAV } from '../nav.js';
 import { ico, hoja, confirmar, toast, acciones, formularios, cambios, valores, campo, selectorCampo } from '../ui.js';
@@ -68,23 +69,24 @@ export function abrirCotizacion({ id, moneda, fecha } = {}) {
   const cuerpo = `<form id="f-cot" data-form="cot" autocomplete="off"><input type="hidden" name="cotId" value="${esc(q?.id || '')}">
     ${selectorCampo({ label: 'Moneda', name: 'moneda', items: opts.map(m => ({ v: m, t: m })), valor: m0 })}
     ${campo({ label: 'Fecha', name: 'fecha', tipo: 'date', valor: f0, req: true })}
-    ${campo({ label: `Cotización (cuántos ${b} vale 1 unidad)`, name: 'tasa', valor: q ? String(q.tasa).replace('.', ',') : '', req: true, attrs: 'inputmode="decimal" placeholder="1.250,00"' })}
+    ${campo({ label: `Cotización (cuántos ${b} vale 1 unidad)`, name: 'tasa', valor: q ? String(q.tasa).replace('.', ',') : '', req: true, attrs: 'inputmode="decimal" data-calc="tasa" placeholder="1.250,00"' })}
     <p class="small muted" id="cot-prev" style="margin-top:-4px"></p>
     ${campo({ label: 'Nota (opcional)', name: 'nota', valor: q?.nota || '', attrs: 'maxlength="80" placeholder="Ej: dólar oficial, MEP, banco…"' })}
     ${q?.origen === 'google' ? '<p class="small muted">Esta cotización vino de Google Finanzas. Si la editas, pasa a ser manual y ya no se vuelve a pisar.</p>' : ''}</form>`;
   const pie = (q ? '<button class="btn peligro" data-act="cot-borrar">Eliminar</button>' : '') + '<button class="btn pri" type="submit" form="f-cot">Guardar</button>';
   const h = hAct = hoja({ titulo: q ? 'Editar cotización' : 'Nueva cotización', cuerpo, pie, clase: 'chica' });
   const f = h.$('#f-cot'), prev = h.$('#cot-prev');
-  const actualizar = () => { const t = parseTasa(f.tasa.value); prev.textContent = Number.isNaN(t) ? '' : `1 ${f.moneda.value} = ${simbolo(b)} ${fmtTasa(t)}`; };
+  const actualizar = () => { const t = parseTasa(resolver(f.tasa.value, 'tasa') ?? ''); prev.textContent = Number.isNaN(t) ? '' : `1 ${f.moneda.value} = ${simbolo(b)} ${fmtTasa(t)}`; };
   ['input', 'change'].forEach(ev => f.addEventListener(ev, actualizar)); actualizar();
   setTimeout(() => f.tasa.focus(), 250);
 }
 
 formularios({
   cot: async f => {
-    const v = valores(f), b = base(), moneda = v.moneda, fecha = v.fecha, tasa = parseTasa(v.tasa);
+    const v = valores(f), b = base(), moneda = v.moneda, fecha = v.fecha, txtTasa = resolver(v.tasa, 'tasa'), tasa = parseTasa(txtTasa ?? '');
     if (!moneda || moneda === b) return toast(`Elige una moneda distinta de ${b}`, 'err');
     if (!fechaValida(fecha)) return toast('La fecha no es válida', 'err');
+    if (txtTasa === null) return toast('No se puede calcular la cotización: revisa la cuenta', 'err');
     if (Number.isNaN(tasa)) return toast('La cotización no es válida', 'err');
     const cer = C.cotizacionCercana(S.db, moneda, fecha, v.cotId);
     if (cer && (tasa / cer.tasa > 4 || tasa / cer.tasa < 0.25)

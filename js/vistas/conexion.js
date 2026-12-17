@@ -1,5 +1,6 @@
 // conexion.js — pasos con pantalla para conectar OneDrive, invitar familiares y elegir "quién soy".
-import { S, guardarAjustes, vivos, alta } from '../store.js';
+import { S, guardarAjustes, vivos, alta, colorLibre } from '../store.js';
+import { GRUPO_ID } from '../merge.js';
 import * as N from '../nube.js';
 import { hoja, confirmar, aviso, toast, ico, acciones, formularios, valores, campo, selectorCampo, copiar, avatar } from '../ui.js';
 import { esc } from '../util.js';
@@ -102,7 +103,7 @@ let hojaYo = null;
 export function elegirYo() {
   if (hojaYo) return Promise.resolve(false);
   return new Promise(res => {
-    const ms = vivos('miembros').filter(m => m.activo !== false);
+    const ms = vivos('miembros').filter(m => m.activo !== false && m.id !== GRUPO_ID);
     hojaYo = hoja({
       titulo: '¿Quién eres?',
       cuerpo: `<p class="muted">Elige tu nombre: así cada registro queda a nombre de quien lo cargó.</p><div class="lista">
@@ -126,7 +127,7 @@ formularios({
   'yo-nuevo': f => {
     const v = valores(f), nombre = (v.nombre || '').trim();
     if (!nombre) return toast('Escribe tu nombre', 'err');
-    const m = alta('miembros', { nombre, parentesco: v.parentesco || 'Otro familiar', color: vivos('miembros').length % 8, activo: true });
+    const m = alta('miembros', { nombre, parentesco: v.parentesco || 'Otro familiar', color: colorLibre(), activo: true });
     guardarAjustes({ yo: m.id }); hojaYo?.cerrar();
   },
 });

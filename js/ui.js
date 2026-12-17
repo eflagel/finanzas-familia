@@ -27,6 +27,7 @@ const IC = {
   meta: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   descarga: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   ayuda: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5M12 17v.1"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/>',
   filtro: '<path d="M4 5h16l-6 8v6l-4-2v-4L4 5z"/>',
   copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>',
   refrescar: '<path d="M20 11a8 8 0 00-14-4M4 5v4h4M4 13a8 8 0 0014 4M20 19v-4h-4"/>',
@@ -46,7 +47,7 @@ export function ico(n, t = 20) {
 export const COLORES = ['#0f766e', '#2563eb', '#c2410c', '#7c3aed', '#be185d', '#15803d', '#b45309', '#475569'];
 export const PALETA_GRAF = ['#0f766e', '#2563eb', '#c2410c', '#7c3aed', '#be185d', '#ca8a04', '#0891b2', '#65a30d', '#db2777', '#475569', '#9333ea', '#ea580c'];
 export const colorMiembro = m => COLORES[(m?.color || 0) % COLORES.length];
-export const avatar = m => `<span class="avatar" style="background:${colorMiembro(m)}" title="${esc(m?.nombre || '')}">${esc((m?.nombre || '?').trim().charAt(0).toUpperCase())}</span>`;
+export const avatar = (m, chico = false) => `<span class="avatar${chico ? ' chica' : ''}" style="background:${colorMiembro(m)}" title="${esc(m?.nombre || '')}">${esc((m?.nombre || '?').trim().charAt(0).toUpperCase())}</span>`;
 
 // ---------- Avisos ----------
 export function toast(msg, opt = {}) {
@@ -111,10 +112,33 @@ export function aviso(titulo, texto) {
   });
 }
 
+// ---------- Nota con "i" (ⓘ): se lee al pasar el mouse por encima o al tocarla ----------
+export const infoBtn = (texto, titulo = 'Información') =>
+  `<button type="button" class="info-i" data-act="info" data-tit="${esc(titulo)}" data-txt="${esc(texto)}" aria-label="${esc(titulo)}: toca para leer">${ico('info', 18)}</button>`;
+let tip = null;
+function ponerTip(btn) {
+  if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+  tip.textContent = btn.dataset.txt; tip.hidden = false;
+  const r = btn.getBoundingClientRect(), w = Math.min(320, window.innerWidth - 16);
+  tip.style.width = w + 'px';
+  tip.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8) + 'px';
+  const h = tip.offsetHeight;
+  tip.style.top = (r.bottom + 8 + h > window.innerHeight ? Math.max(8, r.top - 8 - h) : r.bottom + 8) + 'px';
+}
+const quitarTip = () => { if (tip) tip.hidden = true; };
+const hayMouse = () => !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
+document.addEventListener('mouseover', e => { const b = e.target.closest?.('.info-i'); if (b && hayMouse()) ponerTip(b); });
+document.addEventListener('mouseout', e => { if (e.target.closest?.('.info-i')) quitarTip(); });
+document.addEventListener('focusin', e => { const b = e.target.closest?.('.info-i'); if (b && hayMouse()) ponerTip(b); });
+document.addEventListener('focusout', e => { if (e.target.closest?.('.info-i')) quitarTip(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') quitarTip(); });
+
 // ---------- Acciones y formularios (delegación de eventos) ----------
 const ACC = {}, FORMS = {};
 export const acciones = obj => Object.assign(ACC, obj);
 export const formularios = obj => Object.assign(FORMS, obj);
+// Al tocar la "i" se abre la nota completa (en el celular no existe el "pasar el mouse por encima").
+ACC.info = el => { quitarTip(); return aviso(el.dataset.tit || 'Información', esc(el.dataset.txt || '').replace(/\n/g, '<br>')); };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
   const fn = ACC[el.dataset.act];

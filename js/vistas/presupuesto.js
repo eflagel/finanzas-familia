@@ -5,6 +5,7 @@ import { esc, fmtMonto, fmtMesLargo, hoy, mesDe, addMeses, parseMonto, fmtPct, c
 import { registrar, pintar } from '../nav.js';
 import { ico, hoja, confirmar, toast, acciones, formularios, cambios, valores, campo, selectorCampo } from '../ui.js';
 import { optsConceptos } from './formmov.js';
+import { resolver } from '../calculo.js';
 import { verMovimientos } from './movimientos.js';
 
 let ym = mesDe(hoy()), moneda = null, hAct = null;
@@ -35,14 +36,15 @@ function abrirPres(conceptoId) {
   const sel = optsConceptos('G', conceptoId).replace(/<option value="([^"]+)"/g, (s, v) => (usados.has(v) && v !== conceptoId ? `<option value="${v}" disabled` : s));
   const cuerpo = `<form id="f-pre" data-form="pre" autocomplete="off"><input type="hidden" name="presId" value="${esc(p?.id || '')}">
     <label class="campo"><span>Concepto de gasto</span><select name="conceptoId" ${p ? 'disabled' : ''}>${sel}</select></label>
-    ${campo({ label: `Monto mensual (${mon()})`, name: 'importe', valor: p ? String(p.importe).replace('.', ',') : '', attrs: 'inputmode="decimal" placeholder="0,00"' })}</form>`;
+    ${campo({ label: `Monto mensual (${mon()})`, name: 'importe', valor: p ? String(p.importe).replace('.', ',') : '', attrs: 'inputmode="decimal" data-calc="monto" placeholder="0,00"' })}</form>`;
   hAct = hoja({ titulo: p ? 'Editar presupuesto' : 'Nuevo presupuesto', cuerpo, clase: 'chica',
     pie: `${p ? `<button class="btn peligro" data-act="pre-borrar" data-id="${esc(p.id)}">Quitar</button><button class="btn" data-act="pre-ver" data-id="${esc(p.conceptoId)}">Ver gastos</button>` : ''}<button class="btn pri" type="submit" form="f-pre">Guardar</button>` });
 }
 formularios({
   pre: async f => {
-    const v = valores(f), importe = parseMonto(v.importe), conceptoId = v.conceptoId || f.conceptoId.value;
+    const v = valores(f), txtImp = resolver(v.importe, 'monto'), importe = parseMonto(txtImp ?? ''), conceptoId = v.conceptoId || f.conceptoId.value;
     if (!conceptoId) return toast('Elige un concepto', 'err');
+    if (txtImp === null) return toast('No se puede calcular el monto: revisa la cuenta', 'err');
     if (!(importe > 0)) return toast('Ingresa un monto mayor a cero', 'err');
     if (v.presId) modificar('presupuestos', v.presId, { importe }); else alta('presupuestos', { conceptoId, importe, moneda: mon() });
     toast('Guardado'); await hAct?.cerrar();

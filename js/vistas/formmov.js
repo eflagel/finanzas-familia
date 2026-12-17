@@ -2,7 +2,10 @@
 import { S, vivos, porId, alta, modificar, baja, recuperar, buscarOCrear, guardarAjustes } from '../store.js';
 import * as C from '../calc.js';
 import { hoy, fechaValida, parseMonto, esc, cmpCodigo } from '../util.js';
-import { hoja, toast, confirmar, opciones, acciones, formularios, valores } from '../ui.js';
+import { hoja, toast, confirmar, opciones, acciones, formularios, valores, infoBtn } from '../ui.js';
+import { resolver } from '../calculo.js';
+import { limpiarCalculo } from '../calcui.js';
+import { INFO_BENEFICIARIOS } from '../textos.js';
 
 const TXT = { G: ['Pagado desde', 'Concepto del gasto'], I: ['Depositado en', 'Concepto del ingreso'], T: ['Desde la cuenta', ''] };
 let h = null; // hoja abierta
@@ -31,21 +34,27 @@ export function abrirFormMov({ id, tipo = 'G', datos = {} } = {}) {
   const d = ed ? { ...ed } : { tipo, fecha: hoy(), cuentaId: S.aj.ultCuenta || '', miembroId: S.aj.yo || '', ...datos };
   if (!d.cuentaId || !porId('cuentas', d.cuentaId) || porId('cuentas', d.cuentaId)._d) d.cuentaId = fondos()[0]?.id || '';
   const prov = porId('proveedores', d.proveedorId), ben = porId('beneficiarios', d.beneficiarioId);
-  const miembros = vivos('miembros').filter(m => m.activo !== false || m.id === d.miembroId);
+  // Miembro sugerido: el dueño del concepto o de la cuenta (si lo tienen); si no, quien usa este dispositivo.
+  // Solo en movimientos nuevos y mientras nadie lo cambie a mano.
+  const idx0 = C.indices(S.db), porDefecto = S.aj.yo || '';
+  const duenoDe = (cuentaId, conceptoId) => C.duenoExplicito(idx0, idx0.cuentas.get(conceptoId)) || C.duenoExplicito(idx0, idx0.cuentas.get(cuentaId));
+  let tocado = !!ed || datos.miembroId !== undefined;
+  if (!tocado) d.miembroId = duenoDe(d.cuentaId, d.conceptoId) || porDefecto;
+  const miembros = [...vivos('miembros')].filter(m => m.activo !== false || m.id === d.miembroId).sort(C.ordenMiembros);
   const radio = ['G:Gasto', 'I:Ingreso', 'T:Transferencia'].map(x => { const [v, t] = x.split(':'); return `<label><input type="radio" name="tipo" value="${v}"${d.tipo === v ? ' checked' : ''}>${t}</label>`; }).join('');
   const cuerpo = `<form id="f-mov" data-form="mov" autocomplete="off" novalidate>
     <input type="hidden" name="movId" value="${esc(id || '')}">
     <div class="seg">${radio}</div>
-    <label class="campo"><span id="l-importe">Importe</span><input class="importe-grande num" name="importe" inputmode="decimal" placeholder="0,00" value="${esc(numTxt(d.importe))}"></label>
+    <label class="campo"><span id="l-importe">Importe</span><input class="importe-grande num" name="importe" inputmode="decimal" data-calc="monto" placeholder="0,00" value="${esc(numTxt(d.importe))}"></label>
     <label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${esc(d.fecha)}"></label>
     <label class="campo"><span id="l-cuenta">Cuenta</span><select name="cuentaId">${optsFondos(d.cuentaId)}</select></label>
     <label class="campo" data-solo="T"><span>Hacia la cuenta</span><select name="destinoId">${optsFondos(d.destinoId, d.cuentaId)}</select></label>
-    <label class="campo" id="w-impdest" hidden><span id="l-impdest">Importe que ingresa</span><input name="importeDestino" inputmode="decimal" value="${esc(numTxt(d.importeDestino))}"></label>
+    <label class="campo" id="w-impdest" hidden><span id="l-impdest">Importe que ingresa</span><input name="importeDestino" inputmode="decimal" data-calc="monto" value="${esc(numTxt(d.importeDestino))}"></label>
     <label class="campo" data-solo="G,I"><span id="l-conc">Concepto</span><select name="conceptoId" data-tipo="${d.tipo === 'I' ? 'I' : 'G'}">${optsConceptos(d.tipo === 'I' ? 'I' : 'G', d.conceptoId)}</select></label>
     <label class="campo"><span>Detalle</span><input name="detalle" value="${esc(d.detalle || '')}" placeholder="Opcional" maxlength="140"></label>
     <label class="campo" data-solo="G"><span>Proveedor</span><input name="proveedor" list="dl-prov" value="${esc(prov?.nombre || '')}" placeholder="Escribe para buscar o crear nuevo"></label>
-    <label class="campo" data-solo="G,I,T"><span id="l-ben">Beneficiario</span><input name="beneficiario" list="dl-ben" value="${esc(ben?.nombre || '')}" placeholder="Opcional"></label>
-    <label class="campo"><span>Miembro de la familia</span><select name="miembroId">${opciones(miembros.map(m => ({ v: m.id, t: m.nombre })), d.miembroId, 'Sin asignar')}</select></label>
+    <label class="campo" data-solo="G,I,T"><span><span id="l-ben">Beneficiario</span> ${infoBtn(INFO_BENEFICIARIOS, 'Beneficiarios')}</span><input name="beneficiario" list="dl-ben" value="${esc(ben?.nombre || '')}" placeholder="Opcional"></label>
+    <label class="campo"><span>Miembro de la familia</span><select name="miembroId">${opciones(miembros.map(m => ({ v: m.id, t: m.nombre })), d.miembroId, 'Según la cuenta (o Grupo Familiar)')}</select></label>
     <details class="mas"${d.comprobante || d.notas ? ' open' : ''}><summary>Más datos</summary>
       <label class="campo"><span>Nº de comprobante</span><input name="comprobante" value="${esc(d.comprobante || '')}"></label>
       <label class="campo"><span>Notas</span><textarea name="notas" rows="2">${esc(d.notas || '')}</textarea></label>
@@ -58,13 +67,20 @@ export function abrirFormMov({ id, tipo = 'G', datos = {} } = {}) {
   h = hoja({ titulo: ed ? 'Editar movimiento' : 'Nuevo movimiento', cuerpo, pie, onCerrar: () => { h = null; } });
   const f = h.$('form');
   aplicarTipo(f);
+  const sugerirMiembro = () => {
+    if (tocado) return;
+    const pre = duenoDe(f.cuentaId.value, f.tipo.value === 'T' ? '' : f.conceptoId.value);
+    f.miembroId.value = pre && [...f.miembroId.options].some(o => o.value === pre) ? pre : porDefecto;
+  };
   f.addEventListener('change', e => {
     const n = e.target.name;
-    if (n === 'tipo') aplicarTipo(f);
-    else if (n === 'cuentaId') { const dv = f.destinoId.value; f.destinoId.innerHTML = optsFondos(dv, f.cuentaId.value); actualizarMoneda(f); }
+    if (n === 'miembroId') tocado = true;
+    else if (n === 'tipo') { aplicarTipo(f); sugerirMiembro(); }
+    else if (n === 'cuentaId') { const dv = f.destinoId.value; f.destinoId.innerHTML = optsFondos(dv, f.cuentaId.value); actualizarMoneda(f); sugerirMiembro(); }
     else if (n === 'destinoId') actualizarMoneda(f);
+    else if (n === 'conceptoId') sugerirMiembro();
   });
-  f.addEventListener('input', e => { if (e.target.name === 'proveedor') sugerirConcepto(f); });
+  f.addEventListener('input', e => { if (e.target.name === 'proveedor') { sugerirConcepto(f); sugerirMiembro(); } });
   if (!ed) setTimeout(() => f.importe.focus(), 250);
   return h;
 }
@@ -99,7 +115,9 @@ function sugerirConcepto(f) {
 }
 
 function guardarForm(f, { nuevo = false } = {}) {
-  const v = valores(f), tipo = v.tipo, importe = parseMonto(v.importe);
+  const v = valores(f), tipo = v.tipo, txtImp = resolver(v.importe, 'monto');   // una cuenta a medio resolver ("100+50") se calcula acá
+  if (txtImp === null) { toast('No se puede calcular el importe: revisa la cuenta', 'err'); f.importe.focus(); return false; }
+  const importe = parseMonto(txtImp);
   if (!(importe > 0)) { toast('Ingresa un importe mayor a cero', 'err'); f.importe.focus(); return false; }
   if (!fechaValida(v.fecha)) { toast('La fecha no es válida', 'err'); return false; }
   if (!v.cuentaId) { toast('Falta la cuenta de fondos. Crea una en Más > Plan de cuentas.', 'err'); return false; }
@@ -114,7 +132,9 @@ function guardarForm(f, { nuevo = false } = {}) {
     dat.destinoId = v.destinoId;
     const o = porId('cuentas', v.cuentaId), d = porId('cuentas', v.destinoId);
     if (o.moneda !== d.moneda) {
-      const imp = parseMonto(v.importeDestino);
+      const txtDest = resolver(v.importeDestino, 'monto');
+      if (txtDest === null) { toast('No se puede calcular el importe que ingresa: revisa la cuenta', 'err'); return false; }
+      const imp = parseMonto(txtDest);
       if (!(imp > 0)) { toast(`Indica el importe que ingresa en ${d.moneda}`, 'err'); return false; }
       dat.importeDestino = imp;
     } else dat.importeDestino = importe;
@@ -134,7 +154,7 @@ function guardarForm(f, { nuevo = false } = {}) {
   guardarAjustes({ ultCuenta: dat.cuentaId }, true);
   if (nuevo) {
     ['importe', 'importeDestino', 'detalle', 'proveedor', 'beneficiario', 'comprobante', 'notas'].forEach(n => { if (f[n]) f[n].value = ''; });
-    f.conciliado.checked = false; f.importe.focus(); toast('Guardado. Puedes cargar otro.');
+    f.conciliado.checked = false; limpiarCalculo(f); f.importe.focus(); toast('Guardado. Puedes cargar otro.');
   } else { toast('Movimiento guardado'); h?.cerrar(); }
   return true;
 }

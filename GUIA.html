@@ -16,7 +16,7 @@ th,td{border:1px solid var(--brd);padding:8px 10px;text-align:left;vertical-alig
 hr{border:0;border-top:1px solid var(--brd);margin:26px 0} a{color:var(--pri)}
 </style></head><body><main>
 <h1 id="finanzas-familia-guia-de-puesta-en-marcha">Finanzas Familia — Guía de puesta en marcha</h1>
-<p>Registra ingresos, gastos y transferencias de tu familia, con plan de cuentas, proveedores, beneficiarios, miembros, presupuesto, tipos de cambio, reportes (incluido el patrimonio valuado en pesos) y gráficos. La base de datos vive en <strong>tu OneDrive</strong> y la comparten tus familiares. Se instala en Android, Windows y iPhone.</p>
+<p>Registra ingresos, gastos y transferencias de tu familia, con plan de cuentas (cada cuenta puede tener su dueño), proveedores, beneficiarios, miembros, presupuesto, tipos de cambio, reportes (incluido el patrimonio valuado en pesos, por miembro y por plazo) y gráficos. La base de datos vive en <strong>tu OneDrive</strong> y la comparten tus familiares. Se instala en Android, Windows y iPhone.</p>
 <h2 id="antes-de-empezar">Antes de empezar</h2>
 <p><strong>Qué es.</strong> Es una aplicación web instalable (PWA), no un archivo <code>.apk</code>. Se instala desde Chrome con un toque, queda con su ícono, abre a pantalla completa y sigue funcionando sin internet: lo que cargues se sube a OneDrive cuando vuelva la conexión. La misma app sirve en Android, Windows e iPhone.</p>
 <p><strong>Qué necesitas</strong> (una sola vez, unos 30 minutos desde una PC):</p>
@@ -84,15 +84,57 @@ hr{border:0;border-top:1px solid var(--brd);margin:26px 0} a{color:var(--pri)}
 <hr />
 <h2 id="como-se-usa">Cómo se usa</h2>
 <ul>
-<li><strong>Botón +</strong> (abajo a la derecha): nuevo gasto, ingreso o transferencia entre cuentas. Se registra importe, fecha, cuenta, concepto, detalle, comprobante, proveedor, beneficiario y miembro de la familia. Proveedores y beneficiarios nuevos se crean al escribirlos.</li>
+<li><strong>Botón +</strong> (abajo a la derecha): nuevo gasto, ingreso o transferencia entre cuentas. Se registra importe, fecha, cuenta, concepto, detalle, comprobante, proveedor, beneficiario y miembro de la familia. Proveedores y beneficiarios nuevos se crean al escribirlos. En los campos de importe puedes escribir cuentas (por ejemplo <code>1500+250*2</code>): ver <em>Calculadora en los montos</em>.</li>
 <li><strong>Movimientos:</strong> lista por fecha con búsqueda y filtros; toca uno para editarlo o eliminarlo (los eliminados van a la <strong>Papelera</strong>, en Ajustes, y se pueden recuperar).</li>
-<li><strong>Más → Plan de cuentas:</strong> árbol de rubros y conceptos de fondos (efectivo, bancos, billeteras, tarjetas y deudas), ingresos y gastos. Puedes agregar, renombrar y desactivar.</li>
-<li><strong>Más → Proveedores / Beneficiarios / Miembros:</strong> los maestros que se usan al cargar movimientos.</li>
-<li><strong>Reportes:</strong> <em>Por variable</em> (rubro, concepto, proveedor, beneficiario, miembro o cuenta, con gráfico y detalle), <em>Mes a mes</em>, <em>Concepto × mes</em>, <em>Saldos</em> y <em>Patrimonio</em> (todas tus cuentas valuadas en pesos). Cada uno se exporta a Excel.</li>
+<li><strong>Más → Plan de cuentas:</strong> árbol de rubros y conceptos de fondos (efectivo, bancos, billeteras, tarjetas y deudas), ingresos y gastos. Puedes agregar, renombrar y desactivar. Cada cuenta puede tener un <strong>miembro dueño</strong> y, si es de fondos, un <strong>plazo</strong> (corto o largo): ver <em>Dueños y plazos</em>.</li>
+<li><strong>Más → Proveedores / Beneficiarios / Miembros:</strong> los maestros que se usan al cargar movimientos. En <em>Beneficiarios</em> una nota ⓘ explica cómo cargar deudores y acreedores (ver <em>Beneficiarios: destinatarios, deudores y acreedores</em>). En <em>Miembros</em> figura siempre el <strong>Grupo Familiar</strong>, que representa a toda la familia.</li>
+<li><strong>Reportes:</strong> <em>Por variable</em> (rubro, concepto, proveedor, beneficiario, miembro o cuenta, con gráfico y detalle), <em>Mes a mes</em>, <em>Concepto × mes</em>, <em>Saldos</em> y <em>Patrimonio</em> (todas tus cuentas valuadas en pesos, con subtotales por plazo, liquidez y solvencia). Todos se pueden filtrar por miembro, y <em>Mes a mes</em> y <em>Patrimonio</em> muestran además cómo se reparte entre los miembros. Cada uno se exporta a Excel.</li>
 <li><strong>Presupuesto:</strong> monto mensual por concepto, comparado con lo realmente gastado.</li>
 <li><strong>Más → Tipos de cambio:</strong> la cotización de cada moneda por fecha, cargada a mano o traída de Google Finanzas (ver la sección siguiente).</li>
 <li>Varias monedas (por ejemplo ARS y USD): en los saldos y reportes cada una se muestra por separado, sin conversión. Para verlas todas en pesos usa <strong>Reportes → Patrimonio</strong>.</li>
 </ul>
+<h2 id="calculadora-en-los-montos">Calculadora en los montos</h2>
+<p>Los campos donde se escribe un monto aceptan <strong>cuentas</strong>: <strong>Importe</strong> (al cargar un movimiento), <strong>Importe que ingresa</strong> (en una transferencia entre monedas distintas), <strong>Monto mensual</strong> (en el presupuesto) y la <strong>cotización</strong> de un tipo de cambio. No hay que abrir nada: en cuanto escribes un signo, el campo empieza a calcular y muestra el resultado debajo (por ejemplo, <code>= 2.000,00</code>).</p>
+<ul>
+<li><strong>Signos:</strong> <code>+</code> suma, <code>−</code> (o <code>-</code>) resta, <code>×</code> (o <code>x</code>, <code>*</code>) multiplica, <code>÷</code> (o <code>/</code>) divide, y los <strong>paréntesis</strong> agrupan: <code>(1200+300)*2</code>. Multiplicar y dividir se resuelven antes que sumar y restar.</li>
+<li><strong>Números:</strong> se escriben igual que en cualquier importe: <code>1.234,56</code>, <code>1234,56</code> o <code>1234.56</code>.</li>
+<li><strong>El resultado reemplaza a la cuenta</strong> al salir del campo, al tocar Enter, al escribir <code>=</code> o al guardar. Si la cuenta no se puede resolver (por ejemplo, un paréntesis sin cerrar o una división por cero), la app lo avisa y no guarda hasta que la corrijas.</li>
+<li><strong>En el celular</strong> el teclado numérico no trae <code>+ − × ÷ ( )</code>, así que al tocar uno de estos campos aparece sobre el teclado una barra con esos signos y el <code>=</code>. En la PC escribes directamente con el teclado.</li>
+<li>El resultado se redondea a <strong>2 decimales</strong> en los importes y a <strong>6</strong> en las cotizaciones.</li>
+<li>El <strong>Saldo inicial</strong> de una cuenta no calcula: se escribe como un número.</li>
+</ul>
+<h2 id="beneficiarios-destinatarios-deudores-y-acreedores">Beneficiarios: destinatarios, deudores y acreedores</h2>
+<p>En <strong>Más → Beneficiarios</strong> va todo aquel con quien muevas dinero y no sea un proveedor, bajo un mismo título:</p>
+<ul>
+<li><strong>Destinatarios de transferencias:</strong> una persona, una institución, el Estado.</li>
+<li><strong>Deudores:</strong> quienes te deben dinero a ti.</li>
+<li><strong>Acreedores:</strong> a quienes les debes dinero tú.</li>
+</ul>
+<p>El <em>tipo</em> del beneficiario (Persona, Familiar, Empresa, Institución, Estado u Otro) es solo una etiqueta para ordenarlos; <strong>Estado</strong> sirve, por ejemplo, para los impuestos. En la app, el símbolo <strong>ⓘ</strong> (junto a <em>Beneficiario</em>, al cargar un movimiento, y en la lista de Beneficiarios) muestra esta misma nota: en la PC, pasa el mouse por encima; en el celular, tócalo.</p>
+<p><strong>Cómo llevar los préstamos</strong></p>
+<ol>
+<li>En el <strong>Plan de cuentas</strong> crea <strong>Créditos otorgados</strong> (en <em>Fondos</em>: lo que te deben) y <strong>Préstamos tomados</strong> (en <em>Tarjetas y deudas</em>: lo que debes). Si ya hay un saldo, cárgalo como saldo inicial; en <em>Préstamos tomados</em> va con signo negativo.</li>
+<li>Cada préstamo y cada devolución se registran como una <strong>transferencia</strong> entre una de tus cuentas y la cuenta de préstamos, eligiendo al <strong>beneficiario</strong>. Por ejemplo, prestas 50.000 a Luis: transferencia de <em>Efectivo</em> a <em>Créditos otorgados</em>, beneficiario Luis; cuando te devuelve, la transferencia va al revés. Si te prestan dinero, es una transferencia de <em>Préstamos tomados</em> a tu cuenta; al devolverlo, al revés.</li>
+<li>Los <strong>intereses</strong> y las <strong>deudas incobrables</strong> no son transferencias: se cargan aparte, como ingreso o como gasto.</li>
+</ol>
+<p>El saldo de cada una de esas cuentas es lo que te deben en total o lo que debes en total. Para ver el detalle de una persona, filtra los <strong>Movimientos</strong> por ese beneficiario.</p>
+<h2 id="duenos-y-plazos-las-cuentas-de-cada-miembro">Dueños y plazos: las cuentas de cada miembro</h2>
+<p>No todo es de la familia entera: cada uno tiene su tarjeta, su billetera o su computadora. Por eso cada cuenta del Plan puede tener un <strong>dueño</strong>, y cada cuenta de fondos, un <strong>plazo</strong>.</p>
+<p><strong>Miembro (dueño).</strong> En <strong>Más → Plan de cuentas</strong>, al crear o editar una cuenta (o un rubro) eliges el <strong>Miembro (dueño)</strong>.</p>
+<ul>
+<li>Si no eliges a nadie, la cuenta es del <strong>Grupo Familiar</strong>: un miembro especial que representa a toda la familia. Existe siempre (la app lo crea sola, y no se puede eliminar ni desactivar; solo puedes cambiarle el color).</li>
+<li>Si lo marcas en un <strong>rubro</strong>, vale para todas las cuentas de adentro, salvo las que tengan su propio dueño. La lista de dueños de una cuenta dentro de un rubro con dueño ofrece la opción «Igual que…» para volver a heredarlo.</li>
+<li>Para darle una tarjeta o una cuenta a otro miembro (por ejemplo, una extensión para un hijo), crea una cuenta aparte y asígnale su dueño.</li>
+<li>En el Plan, cada cuenta se ve con el <strong>color de su dueño</strong> (una franja y un fondo suave), y arriba hay una leyenda. Las del Grupo Familiar se ven sin color. El color de cada miembro se elige en <strong>Más → Miembros</strong>.</li>
+</ul>
+<p><strong>A quién se le atribuye cada movimiento.</strong> Al cargar un movimiento nuevo, el campo <em>Miembro de la familia</em> se completa solo con el dueño del concepto o, si no tiene, el de la cuenta de fondos; si ninguno tiene dueño, con quien usa ese dispositivo. Puedes cambiarlo a mano. Si lo dejas vacío («Según la cuenta»), el movimiento se atribuye al dueño de la cuenta o, si no lo hay, al Grupo Familiar. Los reportes por miembro usan este dato.</p>
+<p>Los movimientos que ya estaban cargados <strong>conservan el miembro que tenían</strong>: cambiar el dueño de una cuenta no los reasigna. Para corregir uno, edítalo y elige otro miembro.</p>
+<p><strong>Plazo.</strong> Las cuentas de fondos (activos y deudas) tienen un plazo, que se elige en el Plan:</p>
+<ul>
+<li><strong>Corto plazo (corriente):</strong> dinero que usarás, o deudas que pagarás, dentro de más o menos un año. Es lo que se asume si no eliges nada.</li>
+<li><strong>Largo plazo (no corriente):</strong> ahorros e inversiones que no tocarás para cancelar deudas cercanas, y deudas que vencen más adelante.</li>
+</ul>
+<p>El plazo también se puede marcar en un <strong>rubro</strong> y vale para lo que hay adentro. Sirve para leer el patrimonio por horizonte de tiempo (ver <em>Reporte de patrimonio</em>).</p>
 <h2 id="tipos-de-cambio-y-patrimonio">Tipos de cambio y patrimonio</h2>
 <p>Para ver todo lo que tienes en una sola moneda, la app guarda una <strong>tabla de cotizaciones por fecha</strong>: cuántos pesos vale una unidad de cada moneda en un día determinado. Con esa tabla, el reporte <strong>Patrimonio</strong> suma el saldo de todas tus cuentas valuado a la cotización del día que elijas. La moneda base es la principal de tu hogar (por ejemplo ARS) y no necesita cotización.</p>
 <h3 id="cargar-las-cotizaciones-a-mano">Cargar las cotizaciones a mano</h3>
@@ -107,9 +149,13 @@ hr{border:0;border-top:1px solid var(--brd);margin:26px 0} a{color:var(--pri)}
 <ul>
 <li>Cada moneda se valúa con la <strong>última cotización cargada hasta ese día</strong>, nunca con una posterior. Cada cuenta en moneda extranjera muestra qué cotización se usó, de qué fecha y cuántos días antes.</li>
 <li>Si una moneda con saldo no tiene ninguna cotización hasta ese día, <strong>la app no inventa una</strong>: esas cuentas quedan fuera del total, marcadas como «sin cotización», con un botón para cargarla.</li>
-<li>Efectivo, bancos y billeteras suman; las tarjetas y deudas restan: <strong>Patrimonio neto = Activos + Pasivos</strong>.</li>
-<li>Al final hay un resumen por moneda y un gráfico de cómo se reparten los activos. <strong>Exportar a Excel</strong> baja el detalle.</li>
+<li>Efectivo, bancos y billeteras son <strong>activos</strong>; las tarjetas y deudas son <strong>pasivos</strong> y, como se cargan con saldo negativo, figuran restando: <strong>Patrimonio neto = Activos + Pasivos</strong>.</li>
+<li>Activos y pasivos se agrupan por <strong>plazo</strong> (ver <em>Dueños y plazos</em>): cada grupo muestra su <strong>subtotal</strong> y luego viene el <strong>total</strong>. El patrimonio neto también se lee con un subtotal por plazo (corto y largo) y el total general.</li>
+<li><strong>Liquidez y solvencia</strong> (una tabla debajo, con las fórmulas a la vista): el <em>capital de trabajo</em> es activos a corto plazo menos pasivos a corto plazo; la <em>liquidez</em> es activos a corto plazo ÷ pasivos a corto plazo; la <em>solvencia</em> es patrimonio neto ÷ pasivos totales. Si no hay deudas a corto plazo (o ninguna deuda), en lugar del cociente figura «sin deudas».</li>
+<li><strong>Por miembro:</strong> el selector <strong>Dueño</strong> limita el reporte a las cuentas de un miembro. La lista <strong>Patrimonio por miembro</strong> muestra cuánto del patrimonio neto corresponde a cada uno, con un gráfico del reparto (los saldos negativos no se grafican: se aclaran debajo). Tocar un miembro filtra por él; <strong>Ver todas</strong> quita el filtro.</li>
+<li>Al final hay un resumen por moneda y un gráfico de cómo se reparten los activos. <strong>Exportar a Excel</strong> baja el detalle, con las columnas Plazo y Dueño, los subtotales, los cocientes y el reparto por miembro.</li>
 </ul>
+<p><strong>Ingresos y egresos por miembro.</strong> En <strong>Reportes → Mes a mes</strong>, si hay más de un miembro con movimientos, la tarjeta <strong>Resultado por miembro</strong> muestra los ingresos, los gastos y el resultado de cada uno (las transferencias no cuentan). Tocar un miembro abre sus movimientos. Con el selector <strong>Todos los miembros</strong> de cualquier reporte ves solo lo de la persona que elijas.</p>
 <h3 id="traer-las-cotizaciones-de-google-finanzas-opcional">Traer las cotizaciones de Google Finanzas (opcional)</h3>
 <p>Google Finanzas <strong>no ofrece una conexión directa</strong> para aplicaciones. La vía oficial es la función <code>GOOGLEFINANCE</code> de <strong>Google Sheets</strong>: armas una hoja tuya que calcula las cotizaciones, la <strong>publicas como CSV</strong> y la app lee ese enlace. Lo que cargaste a mano nunca se pisa.</p>
 <p><strong>La fórmula</strong> (es una sola línea; la vas a pegar en el paso 3):</p>
@@ -208,6 +254,7 @@ hr{border:0;border-top:1px solid var(--brd);margin:26px 0} a{color:var(--pri)}
 <li>Carga un gasto en cada celular: en menos de un minuto debe verse en el otro (o toca el indicador para sincronizar ya).</li>
 <li>Si algo no anda, mira la tabla anterior; el mensaje de error que aparece en pantalla indica el motivo.</li>
 </ol>
+<p><strong>Calculadora, dueños y plazos (versión 1.2.0).</strong> La lógica (cuentas dentro de los montos, dueño heredado desde el rubro, Grupo Familiar, plazos, liquidez, solvencia y reparto por miembro) tiene pruebas automáticas, y en el navegador se probó en PC y en un celular <strong>simulado</strong> (pantalla táctil). <strong>No se probó en un celular real</strong>: confirma que la barra de signos aparezca sobre tu teclado y que los signos se escriban bien. Una base creada con la versión anterior se abre sin problemas: se agrega sola el Grupo Familiar y los movimientos viejos siguen atribuidos a quien los cargó.</p>
 <p><strong>Tipos de cambio, patrimonio y Google Finanzas.</strong> La lógica (cotización vigente en una fecha, valuación del patrimonio, importación que no pisa lo manual) tiene pruebas automáticas. En el navegador se probó en celular y PC, con dos dispositivos compartiendo cotizaciones a través del OneDrive simulado y sin conexión. La lectura desde Google se probó contra una hoja publicada <strong>simulada</strong>, porque el entorno de pruebas no llega a <em>docs.google.com</em>. La fórmula sí se verificó en una hoja real de Google Sheets, que devolvió las filas <code>fecha, moneda, tasa</code> con datos reales de <code>GOOGLEFINANCE</code>. Lo que <strong>no se probó</strong> es el enlace publicado real conectado a la app. Verificación de dos minutos:</p>
 <ol>
 <li>Publica la pestaña <code>Cotizaciones</code> como CSV y abre el enlace en el navegador: deben verse líneas como <code>2026-12-16,USD,1618.880000</code>.</li>
@@ -216,6 +263,6 @@ hr{border:0;border-top:1px solid var(--brd);margin:26px 0} a{color:var(--pri)}
 <h2 id="para-ir-mas-lejos">Para ir más lejos</h2>
 <ul>
 <li><strong>APK o instalador de Windows:</strong> en <strong>pwabuilder.com</strong> pones la dirección de tu app y genera un paquete para Android (APK) y otro para Windows. No hace falta: la instalación desde el navegador ya queda como una app más.</li>
-<li><strong>Actualizar la app:</strong> reemplaza los archivos del repositorio por los de una versión nueva; los dispositivos la toman solos. <strong>Conserva tu <code>config.js</code></strong>, que tiene tu ID de Microsoft: de la versión nueva solo cambia la línea <code>version</code>. La 1.1.0 agrega tipos de cambio y patrimonio.</li>
+<li><strong>Actualizar la app:</strong> reemplaza los archivos del repositorio por los de una versión nueva; los dispositivos la toman solos. <strong>Conserva tu <code>config.js</code></strong>, que tiene tu ID de Microsoft: de la versión nueva solo cambia la línea <code>version</code>. La 1.1.0 agrega tipos de cambio y patrimonio. La 1.2.0 agrega cálculo dentro de los montos, dueño y plazo en las cuentas, el Grupo Familiar, el patrimonio con subtotales, liquidez y solvencia, y los reportes por miembro.</li>
 </ul>
 </main></body></html>

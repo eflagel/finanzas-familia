@@ -1,9 +1,9 @@
 // Service worker: permite instalar la app y usarla sin conexión.
 // Estrategia: red primero (así las actualizaciones llegan solas) y, si no hay red, copia guardada.
-const VERSION = 'ff-1.1.0';
+const VERSION = 'ff-1.2.0';
 const ARCHIVOS = [
   'index.html', 'config.js', 'manifest.webmanifest', 'css/app.css', 'lib/chart.umd.min.js',
-  'js/main.js', 'js/util.js', 'js/merge.js', 'js/calc.js', 'js/seed.js', 'js/store.js', 'js/ui.js', 'js/nav.js', 'js/nube.js', 'js/nube-auth.js', 'js/nube-graph.js', 'js/exportar.js', 'js/graficos.js', 'js/cotizaciones.js',
+  'js/main.js', 'js/util.js', 'js/merge.js', 'js/calc.js', 'js/seed.js', 'js/store.js', 'js/ui.js', 'js/nav.js', 'js/nube.js', 'js/nube-auth.js', 'js/nube-graph.js', 'js/exportar.js', 'js/graficos.js', 'js/cotizaciones.js', 'js/calculo.js', 'js/calcui.js', 'js/textos.js',
   'js/vistas/inicio.js', 'js/vistas/movimientos.js', 'js/vistas/formmov.js', 'js/vistas/maestros.js', 'js/vistas/plan.js',
   'js/vistas/reportes.js', 'js/vistas/presupuesto.js', 'js/vistas/cambio.js', 'js/vistas/ajustes.js', 'js/vistas/bienvenida.js', 'js/vistas/mas.js', 'js/vistas/conexion.js', 'js/vistas/respaldos.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-64.png',

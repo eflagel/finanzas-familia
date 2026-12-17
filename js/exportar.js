@@ -11,17 +11,18 @@ export function csvMovimientos(doc, movs) {
     const rub = c ? C.ancestro(idx, c, 2) : null;
     filas.push([fmtFecha(m.fecha), TIPO[m.tipo] || m.tipo, f?.nombre || '', d?.nombre || '', c?.codigo || '', c?.nombre || '', rub && rub.id !== c?.id ? rub.nombre : '',
       m.importe, f?.moneda || '', m.tipo === 'T' ? (m.importeDestino ?? m.importe) : '', m.detalle || '', idx.proveedores.get(m.proveedorId)?.nombre || '',
-      idx.beneficiarios.get(m.beneficiarioId)?.nombre || '', idx.miembros.get(m.miembroId)?.nombre || '', m.comprobante || '', m.conciliado ? 'Sí' : '', m.notas || '']);
+      idx.beneficiarios.get(m.beneficiarioId)?.nombre || '', C.nombreMiembro(idx, C.miembroDe(idx, m)), m.comprobante || '', m.conciliado ? 'Sí' : '', m.notas || '']);
   }
   return csv(filas);
 }
 
 export function csvPlan(doc) {
   const idx = C.indices(doc);
-  const filas = [['Código', 'Nombre', 'Tipo', 'Imputable', 'Activa', 'Moneda', 'Saldo inicial']];
+  const filas = [['Código', 'Nombre', 'Tipo', 'Imputable', 'Activa', 'Moneda', 'Saldo inicial', 'Miembro (dueño)', 'Plazo']];
   const T = { A: 'Fondos', P: 'Tarjetas y deudas', I: 'Ingreso', G: 'Gasto' };
   for (const c of [...doc.cuentas].filter(c => !c._d).sort((a, b) => a.codigo.localeCompare(b.codigo, 'es', { numeric: true }))) {
-    filas.push([c.codigo, c.nombre, T[c.tipo], c.imputable ? 'Sí' : 'No', c.activo === false ? 'No' : 'Sí', c.moneda || '', c.saldoInicial ?? '']);
+    filas.push([c.codigo, c.nombre, T[c.tipo], c.imputable ? 'Sí' : 'No', c.activo === false ? 'No' : 'Sí', c.moneda || '', c.saldoInicial ?? '',
+      C.nombreMiembro(idx, C.duenoDe(idx, c)), C.esFondo(c) ? (C.plazoDe(idx, c) === 'L' ? 'Largo plazo' : 'Corto plazo') : '']);
   }
-  void idx; return csv(filas);
+  return csv(filas);
 }
