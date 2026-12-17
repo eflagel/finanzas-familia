@@ -4,7 +4,7 @@
 window.FF_CONFIG = {
   version: '1.0.0',
   // ID de aplicación (cliente) que Microsoft te da al registrar la app (ver GUIA.md, paso 2).
-  clientId: '',
+  clientId: '93e8df7b-e813-4542-ac3e-5251cd7e2bad',
   // Tipo de cuentas Microsoft aceptadas. "common" permite cuentas personales (Outlook/Hotmail) y de trabajo/escuela.
   authority: 'https://login.microsoftonline.com/common',
   graph: 'https://graph.microsoft.com/v1.0',
