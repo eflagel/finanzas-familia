@@ -36,6 +36,7 @@ const IC = {
   enlace: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
   alerta: '<path d="M12 3l10 18H2L12 3zM12 10v5M12 18v.1"/>',
   subir: '<path d="M12 20V9M7 13l5-5 5 5M5 4h14"/>',
+  divisa: '<circle cx="12" cy="12" r="9"/><path d="M14.5 9.2c-.4-.8-1.300-1.200-2.500-1.200-1.500 0-2.500.7-2.500 1.800s1 1.500 2.500 1.800 2.500.7 2.500 1.800-1 1.800-2.500 1.800c-1.200 0-2.100-.4-2.500-1.200M12 6.500V8M12 16v1.500"/>',
 };
 export function ico(n, t = 20) {
   return `<svg class="ico" viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n] || ''}</svg>`;

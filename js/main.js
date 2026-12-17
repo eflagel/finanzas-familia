@@ -7,17 +7,19 @@ import './vistas/inicio.js';
 import './vistas/movimientos.js';
 import './vistas/reportes.js';
 import './vistas/presupuesto.js';
+import './vistas/cambio.js';
 import './vistas/plan.js';
 import './vistas/maestros.js';
 import './vistas/mas.js';
 import './vistas/ajustes.js';
 import { abrirFormMov } from './vistas/formmov.js';
+import { autoCotizaciones } from './vistas/cambio.js';
 import { mostrarBienvenida, ocultarBienvenida, cuandoTermine } from './vistas/bienvenida.js';
 import { elegirYo, procesarVuelta } from './vistas/conexion.js';
 
 const GRUPOS = [
   [['inicio', 'Inicio', 'inicio'], ['movimientos', 'Movimientos', 'lista'], ['reportes', 'Reportes', 'grafico'], ['presupuesto', 'Presupuesto', 'meta']],
-  [['plan', 'Plan de cuentas', 'libro'], ['proveedores', 'Proveedores', 'tienda'], ['beneficiarios', 'Beneficiarios', 'usuario'], ['miembros', 'Miembros', 'usuarios']],
+  [['plan', 'Plan de cuentas', 'libro'], ['cambio', 'Tipos de cambio', 'divisa'], ['proveedores', 'Proveedores', 'tienda'], ['beneficiarios', 'Beneficiarios', 'usuario'], ['miembros', 'Miembros', 'usuarios']],
   [['ajustes', 'Ajustes', 'ajustes']],
 ];
 const TABS = [['inicio', 'Inicio', 'inicio'], ['movimientos', 'Movimientos', 'lista'], ['reportes', 'Reportes', 'grafico'], ['mas', 'Más', 'mas']];
@@ -100,7 +102,7 @@ function mostrar(inv) {
 async function despuesDeConfigurar() {
   if (!mostrar()) return;
   if (!yo()) await elegirYo();
-  N.arrancar();
+  N.arrancar(); setTimeout(autoCotizaciones, 8000);
 }
 cuandoTermine(despuesDeConfigurar);
 
@@ -121,7 +123,7 @@ async function arrancar() {
   if (retorno) await procesarVuelta(retorno);
   if (!mostrar(inicializada() ? null : inv)) return;
   if (!yo()) await elegirYo();
-  N.arrancar();
+  N.arrancar(); setTimeout(autoCotizaciones, 8000);
   if (nuevo === 'G' || nuevo === 'I') abrirFormMov({ tipo: nuevo });
 }
 window.addEventListener('error', e => console.error('Error:', e.message));

@@ -1,6 +1,6 @@
 # Finanzas Familia — Guía de puesta en marcha
 
-Registra ingresos, gastos y transferencias de tu familia, con plan de cuentas, proveedores, beneficiarios, miembros, presupuesto, reportes y gráficos. La base de datos vive en **tu OneDrive** y la comparten tus familiares. Se instala en Android, Windows y iPhone.
+Registra ingresos, gastos y transferencias de tu familia, con plan de cuentas, proveedores, beneficiarios, miembros, presupuesto, tipos de cambio, reportes (incluido el patrimonio valuado en pesos) y gráficos. La base de datos vive en **tu OneDrive** y la comparten tus familiares. Se instala en Android, Windows y iPhone.
 
 ## Antes de empezar
 
@@ -84,9 +84,58 @@ En pantallas anchas la app muestra un menú lateral; en el celular, una barra in
 - **Movimientos:** lista por fecha con búsqueda y filtros; toca uno para editarlo o eliminarlo (los eliminados van a la **Papelera**, en Ajustes, y se pueden recuperar).
 - **Más → Plan de cuentas:** árbol de rubros y conceptos de fondos (efectivo, bancos, billeteras, tarjetas y deudas), ingresos y gastos. Puedes agregar, renombrar y desactivar.
 - **Más → Proveedores / Beneficiarios / Miembros:** los maestros que se usan al cargar movimientos.
-- **Reportes:** *Por variable* (rubro, concepto, proveedor, beneficiario, miembro o cuenta, con gráfico y detalle), *Mes a mes*, *Concepto × mes* y *Saldos*. Cada uno se exporta a Excel.
+- **Reportes:** *Por variable* (rubro, concepto, proveedor, beneficiario, miembro o cuenta, con gráfico y detalle), *Mes a mes*, *Concepto × mes*, *Saldos* y *Patrimonio* (todas tus cuentas valuadas en pesos). Cada uno se exporta a Excel.
 - **Presupuesto:** monto mensual por concepto, comparado con lo realmente gastado.
-- Varias monedas (por ejemplo ARS y USD): cada una se muestra por separado, sin conversión.
+- **Más → Tipos de cambio:** la cotización de cada moneda por fecha, cargada a mano o traída de Google Finanzas (ver la sección siguiente).
+- Varias monedas (por ejemplo ARS y USD): en los saldos y reportes cada una se muestra por separado, sin conversión. Para verlas todas en pesos usa **Reportes → Patrimonio**.
+
+## Tipos de cambio y patrimonio
+
+Para ver todo lo que tienes en una sola moneda, la app guarda una **tabla de cotizaciones por fecha**: cuántos pesos vale una unidad de cada moneda en un día determinado. Con esa tabla, el reporte **Patrimonio** suma el saldo de todas tus cuentas valuado a la cotización del día que elijas. La moneda base es la principal de tu hogar (por ejemplo ARS) y no necesita cotización.
+
+### Cargar las cotizaciones a mano
+
+1. Entra en **Más → Tipos de cambio** y toca **Nueva cotización** (si falta alguna, el reporte de patrimonio ofrece un botón **Cargar cotización de USD**).
+2. Elige la **moneda**, la **fecha** y cuántos pesos vale **una unidad** (por ejemplo `1.250,50` para 1 USD; se admiten hasta 6 decimales).
+3. Guarda. Hay una cotización por moneda y por día: si ya existía una para ese día, la app te avisa y la reemplaza. Si el valor es muy distinto al de la cotización más cercana, te pide confirmarlo, por si sobra o falta un cero.
+
+La tabla vive en la base compartida: tu familia ve las mismas cotizaciones.
+
+### Reporte de patrimonio
+
+En **Reportes → Patrimonio** elige el día, o usa los atajos **Hoy**, **Cierre del mes anterior** y **Cierre del año anterior**. Verás los saldos de todas las cuentas valuados en pesos:
+
+- Cada moneda se valúa con la **última cotización cargada hasta ese día**, nunca con una posterior. Cada cuenta en moneda extranjera muestra qué cotización se usó, de qué fecha y cuántos días antes.
+- Si una moneda con saldo no tiene ninguna cotización hasta ese día, **la app no inventa una**: esas cuentas quedan fuera del total, marcadas como «sin cotización», con un botón para cargarla.
+- Efectivo, bancos y billeteras suman; las tarjetas y deudas restan: **Patrimonio neto = Activos + Pasivos**.
+- Al final hay un resumen por moneda y un gráfico de cómo se reparten los activos. **Exportar a Excel** baja el detalle.
+
+### Traer las cotizaciones de Google Finanzas (opcional)
+
+Google Finanzas **no ofrece una conexión directa** para aplicaciones. La vía oficial es la función `GOOGLEFINANCE` de **Google Sheets**: armas una hoja tuya que calcula las cotizaciones, la **publicas como CSV** y la app lee ese enlace. Lo que cargaste a mano nunca se pisa.
+
+**La fórmula** (es una sola línea; la vas a pegar en el paso 3):
+
+```
+=IFERROR(LET(moneda_base; UPPER(TRIM(Parametros!$B$1)); desde_fecha; TODAY()-Parametros!$B$2; lista_monedas; FILTER(ARRAYFORMULA(UPPER(TRIM(Parametros!$A$5:$A$20))); ARRAYFORMULA(TRIM(Parametros!$A$5:$A$20))<>""); todo; REDUCE(HSTACK("";"";""); lista_monedas; LAMBDA(acumulado; moneda; IFERROR(LET(par; "CURRENCY:"&moneda&moneda_base; crudo; IFERROR(GOOGLEFINANCE(par; "close"; desde_fecha; TODAY(); "DAILY"); GOOGLEFINANCE(par; "close"; desde_fecha; TODAY()-1; "DAILY")); datos; FILTER(crudo; ISNUMBER(INDEX(crudo;;1)); ISNUMBER(INDEX(crudo;;2))); fechas; INDEX(datos;;1); tasas; ARRAYFORMULA(ROUND(INDEX(datos;;2)*1000000; 0)); VSTACK(acumulado; ARRAYFORMULA(HSTACK(YEAR(fechas)&"-"&TEXT(MONTH(fechas); "00")&"-"&TEXT(DAY(fechas); "00"); IF(ISNUMBER(fechas); moneda; ""); INT(tasas/1000000)&"."&TEXT(MOD(tasas; 1000000); "000000"))))); acumulado))); FILTER(todo; INDEX(todo;;2)<>"")); "")
+```
+
+Para cada moneda de tu lista pide a `GOOGLEFINANCE` el cierre diario de los últimos días y arma una fila por moneda y día: la fecha como `AAAA-MM-DD`, el código de la moneda y cuánto vale **una unidad** en la moneda base, con punto decimal y 6 decimales. Todo se escribe como texto, para que no dependa de la configuración regional de la hoja. Está escrita con `;` entre argumentos, como pide una hoja en español. Si tu hoja usa otra configuración regional (por ejemplo Estados Unidos) y marca «Error de análisis de fórmula», reemplaza cada `;` por `,`.
+
+1. Entra en **sheets.google.com** y crea una hoja nueva con dos pestañas con estos nombres exactos: `Parametros` y `Cotizaciones`.
+2. En `Parametros` escribe la moneda base en **B1** (`ARS`, la misma de tu app), los días de historial en **B2** (`400`) y, desde **A5** hacia abajo, un código de moneda por fila (`USD`, `EUR`, etc.; las monedas de tus cuentas).
+3. En `Cotizaciones` escribe `fecha`, `moneda` y `tasa` en **A1**, **B1** y **C1**. Selecciona **A2**, haz clic en la barra de fórmulas y pega la fórmula de arriba. Llena sola las filas de abajo: no escribas nada ahí.
+4. Entra en **Archivo → Compartir → Publicar en la web**. En la primera lista elige la pestaña **Cotizaciones** (no «Todo el documento») y en la segunda **Valores separados por comas (.csv)**. Toca **Publicar** y copia el enlace.
+5. En la app entra en **Más → Tipos de cambio → Configurar**, pega el enlace y toca **Guardar y actualizar**. El enlace se guarda en la base compartida: se hace una sola vez y sirve para toda la familia.
+6. Desde ahí se actualiza sola: al abrir la app (si pasaron más de 12 horas desde la última vez), al entrar en *Tipos de cambio* o en *Patrimonio*, y cuando tocas **Actualizar**.
+
+**Ten en cuenta**
+
+- **Qué cotización es.** La de Google Finanzas para USD/ARS es el tipo de cambio de mercado (oficial), no el MEP, el blue ni el de tu tarjeta o banco. Si usas otro, cárgalo a mano: lo cargado a mano tiene prioridad y nunca se pisa. Si editas una cotización que vino de Google, pasa a ser manual.
+- **El enlace publicado lo puede leer cualquiera que lo tenga.** No es fácil de adivinar, pero tampoco es secreto. Usa una hoja **solo para cotizaciones**, sin datos tuyos. Para cortarlo: *Archivo → Compartir → Publicar en la web → Dejar de publicar*; las cotizaciones que ya se cargaron en la app se conservan.
+- **No es instantáneo ni está garantizado.** Google tarda unos minutos en reflejar cambios en el enlace publicado, `GOOGLEFINANCE` a veces demora o falla un rato (la hoja puede mostrar `#N/A` o quedar vacía; suele corregirse al recalcular, y si no, espera unos minutos y recarga la hoja) y Google puede cambiar o limitar la función sin aviso. Para que la hoja se renueve aunque no la abras: *Archivo → Configuración → Cálculo → Recálculo: Al cambiar y cada hora*.
+- **Cuántas cotizaciones se guardan.** Con 400 días de historial, la primera vez entran unas 400 por moneda; después, una nueva por día. Si prefieres menos, baja el número de **B2**.
+- **Si no se puede leer el enlace** (sin conexión, o el navegador lo bloquea), la app lo avisa y no pierde nada. En la misma pantalla hay una alternativa, **Importar a mano**: pega el contenido de la pestaña `Cotizaciones` o elige un archivo `.csv` (con esa pestaña abierta: *Archivo → Descargar → Valores separados por comas*).
 
 ## Copias de seguridad
 
@@ -106,6 +155,7 @@ En pantallas anchas la app muestra un menú lateral; en el celular, una barra in
 - La app pide el permiso *Files.ReadWrite.All* (leer y modificar archivos de OneDrive a los que tienes acceso), que es el que permite abrir una carpeta que otra persona te compartió. La app solo toca `FinanzasFamilia`.
 - **El enlace de invitación es como una llave:** quien lo tenga puede ver y modificar la base. Envíalo solo a tu familia. Si se filtra: en OneDrive, carpeta `FinanzasFamilia` → **Administrar acceso** → elimina el enlace, y crea otro.
 - Si pierdes un celular, deja de compartir la carpeta desde OneDrive (o cambia la contraseña de esa cuenta de Microsoft).
+- Si usas la hoja de cotizaciones de Google, la pestaña que publicas es legible para quien tenga el enlace: guarda ahí solo cotizaciones.
 
 ## Si algo falla
 
@@ -132,7 +182,12 @@ La conexión con OneDrive se probó contra un Microsoft **simulado** que reprodu
 3. Carga un gasto en cada celular: en menos de un minuto debe verse en el otro (o toca el indicador para sincronizar ya).
 4. Si algo no anda, mira la tabla anterior; el mensaje de error que aparece en pantalla indica el motivo.
 
+**Tipos de cambio, patrimonio y Google Finanzas.** La lógica (cotización vigente en una fecha, valuación del patrimonio, importación que no pisa lo manual) tiene pruebas automáticas. En el navegador se probó en celular y PC, con dos dispositivos compartiendo cotizaciones a través del OneDrive simulado y sin conexión. La lectura desde Google se probó contra una hoja publicada **simulada**, porque el entorno de pruebas no llega a *docs.google.com*. La fórmula sí se verificó en una hoja real de Google Sheets, que devolvió las filas `fecha, moneda, tasa` con datos reales de `GOOGLEFINANCE`. Lo que **no se probó** es el enlace publicado real conectado a la app. Verificación de dos minutos:
+
+1. Publica la pestaña `Cotizaciones` como CSV y abre el enlace en el navegador: deben verse líneas como `2026-12-16,USD,1618.880000`.
+2. En la app, **Más → Tipos de cambio → Configurar**, pega el enlace y toca **Guardar y actualizar**: debe decir cuántas cotizaciones nuevas entraron, y *Reportes → Patrimonio* debe valuar tus cuentas en dólares.
+
 ## Para ir más lejos
 
 - **APK o instalador de Windows:** en **pwabuilder.com** pones la dirección de tu app y genera un paquete para Android (APK) y otro para Windows. No hace falta: la instalación desde el navegador ya queda como una app más.
-- **Actualizar la app:** reemplaza los archivos del repositorio por los de una versión nueva; los dispositivos la toman solos.
+- **Actualizar la app:** reemplaza los archivos del repositorio por los de una versión nueva; los dispositivos la toman solos. **Conserva tu `config.js`**, que tiene tu ID de Microsoft: de la versión nueva solo cambia la línea `version`. La 1.1.0 agrega tipos de cambio y patrimonio.
