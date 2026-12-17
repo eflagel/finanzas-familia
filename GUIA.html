@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finanzas Familia — Guía de puesta en marcha</title>
+<style>
+:root{--pri:#0f766e;--tx:#13242b;--tx2:#53666e;--brd:#d9e2e5;--bg:#f5f7f8;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--pri:#2dd4bf;--tx:#e6f0f2;--tx2:#9db1b8;--brd:#2a3d44;--bg:#0f1a1e;--card:#16262c}}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 18px 60px}
+h1{font-size:26px;line-height:1.25;margin:10px 0 14px} h2{font-size:20px;margin:34px 0 10px;padding-top:14px;border-top:1px solid var(--brd);color:var(--pri)}
+p,li{color:var(--tx)} li{margin:5px 0} ul,ol{padding-left:22px} em{color:var(--tx2)}
+code{background:var(--card);border:1px solid var(--brd);border-radius:5px;padding:1px 5px;font:14px ui-monospace,Consolas,monospace;word-break:break-word}
+blockquote{margin:12px 0;padding:8px 14px;border-left:4px solid var(--pri);background:var(--card);border-radius:0 8px 8px 0} blockquote p{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0;background:var(--card);border-radius:8px;overflow:hidden}
+th,td{border:1px solid var(--brd);padding:8px 10px;text-align:left;vertical-align:top} th{background:var(--bg)}
+hr{border:0;border-top:1px solid var(--brd);margin:26px 0} a{color:var(--pri)}
+</style></head><body><main>
+<h1>Finanzas Familia — Guía de puesta en marcha</h1>
+<p>Registra ingresos, gastos y transferencias de tu familia, con plan de cuentas, proveedores, beneficiarios, miembros, presupuesto, reportes y gráficos. La base de datos vive en <strong>tu OneDrive</strong> y la comparten tus familiares. Se instala en Android, Windows y iPhone.</p>
+<h2>Antes de empezar</h2>
+<p><strong>Qué es.</strong> Es una aplicación web instalable (PWA), no un archivo <code>.apk</code>. Se instala desde Chrome con un toque, queda con su ícono, abre a pantalla completa y sigue funcionando sin internet: lo que cargues se sube a OneDrive cuando vuelva la conexión. La misma app sirve en Android, Windows e iPhone.</p>
+<p><strong>Qué necesitas</strong> (una sola vez, unos 30 minutos desde una PC):</p>
+<ul>
+<li>Una cuenta de Microsoft <strong>personal</strong> (outlook.com, hotmail.com o live.com; incluye OneDrive gratis). Se recomienda no usar la del trabajo.</li>
+<li>Una cuenta gratuita de GitHub (o de Netlify) para publicar la app en una dirección <code>https://</code>.</li>
+<li>Un registro gratuito de la app en Microsoft (paso 2), para que pueda conectarse a tu OneDrive.</li>
+</ul>
+<p>Cada familiar solo necesita su propia cuenta de Microsoft personal (gratis; si solo tiene Gmail, puede crear una cuenta de Microsoft usando ese mismo correo).</p>
+<hr />
+<h2>Paso 1 — Publicar la app (GitHub Pages)</h2>
+<ol>
+<li>Descomprime <code>finanzas-familia.zip</code> en tu PC. Verás <code>index.html</code>, <code>config.js</code>, <code>sw.js</code> y las carpetas <code>js</code>, <code>css</code>, <code>lib</code> e <code>icons</code>.</li>
+<li>Crea tu cuenta en <strong>github.com</strong> y elige un nombre de usuario (por ejemplo <code>familiaperez</code>).</li>
+<li>Arriba a la derecha: <strong>+ → New repository</strong>. Nombre: <code>finanzas</code>. Marca <strong>Public</strong>. Toca <strong>Create repository</strong>.</li>
+<li>En la página del repositorio toca el enlace <strong>uploading an existing file</strong>. Arrastra <strong>el contenido</strong> de la carpeta descomprimida (los archivos y las carpetas, no la carpeta contenedora) y toca <strong>Commit changes</strong>. Comprueba que en el repositorio se vean <code>index.html</code> y las carpetas <code>js</code>, <code>css</code>, <code>lib</code> e <code>icons</code>.</li>
+<li>Entra en <strong>Settings → Pages</strong>. En <em>Build and deployment</em> elige <strong>Deploy from a branch</strong>, rama <code>main</code>, carpeta <code>/ (root)</code>, y toca <strong>Save</strong>.</li>
+<li>Espera uno o dos minutos y recarga: arriba aparece la dirección de tu app, por ejemplo <code>https://familiaperez.github.io/finanzas/</code>. <strong>Anótala tal cual, con la barra final.</strong></li>
+</ol>
+<p><em>Alternativa:</em> en <strong>app.netlify.com/drop</strong> puedes arrastrar la carpeta y te da una dirección <code>https://….netlify.app/</code> (crea una cuenta gratuita para que no caduque). Sirve cualquier hosting estático con <code>https://</code>.</p>
+<h2>Paso 2 — Registrar la app en Microsoft (gratis)</h2>
+<p>Esto le da a tu app un «ID de aplicación» para pedirte permiso de usar tu OneDrive. No cuesta nada.</p>
+<ol>
+<li>Entra en <strong>entra.microsoft.com</strong> con tu cuenta personal de Microsoft. Si te ofrece crear un «directorio predeterminado», acéptalo. Si te pide una cuenta o suscripción de Azure, crea la gratuita en <em>azure.microsoft.com/free</em> (Microsoft puede pedir verificar tu identidad); registrar aplicaciones no tiene costo.</li>
+<li>Ve a <strong>Entra ID → App registrations → New registration</strong> (Registros de aplicaciones → Nuevo registro).</li>
+<li><strong>Name:</strong> <code>Finanzas Familia</code>.</li>
+<li><strong>Supported account types:</strong> elige la opción que dice <em>Any Entra ID Tenant + Personal Microsoft accounts</em> (cualquier directorio + cuentas personales de Microsoft).</li>
+<li><strong>Redirect URI:</strong> en el desplegable elige la plataforma <strong>Single-page application (SPA)</strong> y escribe la dirección del paso 1, <strong>idéntica y con la barra final</strong> (<code>https://familiaperez.github.io/finanzas/</code>). Toca <strong>Register</strong>.</li>
+<li>En la pantalla <em>Overview</em> copia el valor <strong>Application (client) ID</strong> (Id. de aplicación): es un código como <code>1a2b3c4d-….</code>.</li>
+</ol>
+<p>No hace falta crear secretos ni configurar permisos: la app los pide al iniciar sesión.</p>
+<blockquote>
+<p>Si registraste la dirección como «Web» por error: en la app de Microsoft, <strong>Authentication → Add a platform → Single-page application</strong>, y vuelve a agregar la dirección ahí.</p>
+</blockquote>
+<h2>Paso 3 — Poner el ID en la app</h2>
+<ol>
+<li>En GitHub abre tu repositorio y el archivo <strong><code>config.js</code></strong>. Toca el lápiz (<em>Edit this file</em>).</li>
+<li>En la línea <code>clientId: ''</code> pega tu ID entre las comillas: <code>clientId: '1a2b3c4d-….'</code>. Toca <strong>Commit changes</strong>.</li>
+<li>Espera uno o dos minutos. Así ni tú ni tu familia tendrán que escribir el ID en ningún dispositivo.</li>
+</ol>
+<p><em>(Sin editar el archivo también se puede: </em><em>Más → Ajustes → Configuración de Microsoft</em><em>, pegando el ID. Pero habría que hacerlo en cada dispositivo propio. Los familiares lo reciben solos dentro del enlace de invitación.)</em></p>
+<h2>Paso 4 — Instalar y crear tu base (en tu Android)</h2>
+<ol>
+<li>En <strong>Chrome</strong> abre la dirección de tu app. Toca el menú ⋮ → <strong>Instalar app</strong> (o <em>Agregar a la pantalla principal</em>). También aparece <strong>Más → Ajustes → Instalar la app</strong>.</li>
+<li>Abre la app desde su ícono. Toca <strong>Empezar desde cero</strong>, escribe tu nombre y el del hogar (por ejemplo «Casa Pérez») y la moneda principal. Se crea un plan de cuentas inicial que puedes cambiar a gusto.</li>
+<li>En <em>Inicio</em> toca <strong>Configurar OneDrive</strong> (o <strong>Más → Ajustes</strong>) y luego <strong>Guardar mi base en OneDrive</strong>. Inicia sesión con tu cuenta de Microsoft y acepta los permisos.</li>
+<li>Al volver a la app, el indicador de arriba a la derecha dice <strong>Al día</strong>. En tu OneDrive aparece la carpeta <code>FinanzasFamilia</code> con el archivo <code>finanzas.json</code>.</li>
+</ol>
+<h2>Paso 5 — Invitar a tu familia</h2>
+<ol>
+<li>En tu app: <strong>Más → Ajustes → Invitar a un familiar → Crear enlace de invitación</strong>, y luego <strong>WhatsApp</strong> (o <em>Copiar mensaje</em> / <em>Compartir…</em>).</li>
+<li>Tu familiar abre el enlace en su celular y toca <strong>Continuar con Microsoft</strong>. Inicia sesión con <strong>su</strong> cuenta y acepta los permisos.</li>
+<li>Elige quién es en la lista (o <strong>Soy otra persona</strong> si todavía no existe) y listo: ve los mismos datos, y lo que cargue queda a su nombre.</li>
+<li>Que instale la app para tener su ícono: menú ⋮ → <strong>Instalar app</strong>, o <strong>Más → Ajustes → Instalar la app</strong>. Si la instala antes de entrar con el enlace, la app instalada normalmente recuerda la invitación; si no, que toque <strong>Me invitó un familiar</strong> y pegue el mensaje.</li>
+</ol>
+<p><strong>iPhone / iPad.</strong> Abre el enlace en <strong>Safari</strong>, toca <em>Compartir</em> → <strong>Agregar a pantalla de inicio</strong>. Como la app instalada en iPhone guarda sus datos aparte de Safari, ábrela desde el ícono, toca <strong>Me invitó un familiar</strong> y <strong>pega el mensaje de invitación</strong> completo.</p>
+<p><strong>Si quieres más control</strong> sobre quién entra: en la app de OneDrive comparte la carpeta <code>FinanzasFamilia</code> con <strong>Personas específicas</strong> (sus correos, con permiso para editar), copia ese enlace y pégalo en <em>Invitar a un familiar → O usar un enlace de OneDrive que ya tengas → Armar invitación</em>.</p>
+<h2>Paso 6 — Usarla en Windows (y en otras PC)</h2>
+<ol>
+<li>Abre la dirección de tu app en <strong>Edge</strong> o <strong>Chrome</strong>. Toca el ícono de instalar (⊕) en la barra de direcciones, o el menú ⋯ → <strong>Aplicaciones → Instalar este sitio como aplicación</strong>. Queda en el menú Inicio y puedes anclarla a la barra de tareas.</li>
+<li><strong>En tu propia PC:</strong> toca <strong>Ya la usé en otro dispositivo mío</strong>, inicia sesión con tu cuenta de Microsoft y elige tu nombre. Se descargan tus datos desde OneDrive.</li>
+<li><strong>En la PC de un familiar:</strong> abre el enlace de invitación, igual que en el celular.</li>
+</ol>
+<p>En pantallas anchas la app muestra un menú lateral; en el celular, una barra inferior.</p>
+<hr />
+<h2>Cómo se usa</h2>
+<ul>
+<li><strong>Botón +</strong> (abajo a la derecha): nuevo gasto, ingreso o transferencia entre cuentas. Se registra importe, fecha, cuenta, concepto, detalle, comprobante, proveedor, beneficiario y miembro de la familia. Proveedores y beneficiarios nuevos se crean al escribirlos.</li>
+<li><strong>Movimientos:</strong> lista por fecha con búsqueda y filtros; toca uno para editarlo o eliminarlo (los eliminados van a la <strong>Papelera</strong>, en Ajustes, y se pueden recuperar).</li>
+<li><strong>Más → Plan de cuentas:</strong> árbol de rubros y conceptos de fondos (efectivo, bancos, billeteras, tarjetas y deudas), ingresos y gastos. Puedes agregar, renombrar y desactivar.</li>
+<li><strong>Más → Proveedores / Beneficiarios / Miembros:</strong> los maestros que se usan al cargar movimientos.</li>
+<li><strong>Reportes:</strong> <em>Por variable</em> (rubro, concepto, proveedor, beneficiario, miembro o cuenta, con gráfico y detalle), <em>Mes a mes</em>, <em>Concepto × mes</em> y <em>Saldos</em>. Cada uno se exporta a Excel.</li>
+<li><strong>Presupuesto:</strong> monto mensual por concepto, comparado con lo realmente gastado.</li>
+<li>Varias monedas (por ejemplo ARS y USD): cada una se muestra por separado, sin conversión.</li>
+</ul>
+<h2>Copias de seguridad</h2>
+<ul>
+<li><strong>Automática:</strong> una vez por semana se guarda una copia en <code>FinanzasFamilia/Respaldos</code> de tu OneDrive (quedan las 15 más recientes). La genera el dispositivo de quien creó la base.</li>
+<li><strong>Manual</strong> (<em>Más → Ajustes → Copias de seguridad</em>): <strong>Descargar copia</strong> (un archivo <code>.json</code> para guardar donde quieras), <strong>Guardar copia en OneDrive</strong>, <strong>Ver copias…</strong> (para restaurar una) y <strong>Restaurar desde archivo</strong>.</li>
+<li>Al restaurar, el contenido de <strong>todos</strong> los dispositivos pasa a ser el de la copia. Antes la app guarda una copia del estado actual, por si te arrepientes.</li>
+</ul>
+<h2>Cómo se comparte la información</h2>
+<ul>
+<li>Hay un solo archivo, <code>finanzas.json</code>, en tu OneDrive. Cada dispositivo guarda además una copia propia (por eso funciona sin internet).</li>
+<li>La app sincroniza unos segundos después de cada cambio, al abrirla o volver a ella, y cada minuto con la app abierta. Se baja el archivo, se <strong>fusiona registro por registro</strong> y se sube. Si dos personas cargan movimientos distintos, nunca se pisan; si cambian <strong>el mismo</strong> registro a la vez, queda el último cambio.</li>
+<li>Una vez por día, aproximadamente, Microsoft exige reconfirmar la sesión. La app lo intenta sola; si no puede, el indicador dice <strong>Reconectar</strong> (un toque, no se pierde nada).</li>
+</ul>
+<h2>Seguridad</h2>
+<ul>
+<li>No hay servidor intermedio: la app corre en tu dispositivo y habla directo con Microsoft. Los datos solo están en tu OneDrive y en los dispositivos de tu familia.</li>
+<li>La app pide el permiso <em>Files.ReadWrite.All</em> (leer y modificar archivos de OneDrive a los que tienes acceso), que es el que permite abrir una carpeta que otra persona te compartió. La app solo toca <code>FinanzasFamilia</code>.</li>
+<li><strong>El enlace de invitación es como una llave:</strong> quien lo tenga puede ver y modificar la base. Envíalo solo a tu familia. Si se filtra: en OneDrive, carpeta <code>FinanzasFamilia</code> → <strong>Administrar acceso</strong> → elimina el enlace, y crea otro.</li>
+<li>Si pierdes un celular, deja de compartir la carpeta desde OneDrive (o cambia la contraseña de esa cuenta de Microsoft).</li>
+</ul>
+<h2>Si algo falla</h2>
+<table>
+<thead>
+<tr>
+<th>Qué ves</th>
+<th>Qué hacer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Microsoft muestra <strong>AADSTS50011</strong> (la dirección de respuesta no coincide)</td>
+<td>La dirección registrada en el paso 2 debe ser idéntica a la de tu app: con <code>https://</code> y con barra final. En la app la ves en <em>Más → Ajustes → Configuración de Microsoft → Dirección de redirección</em>.</td>
+</tr>
+<tr>
+<td><strong>AADSTS9002326</strong> (solo se permite para «Single-Page Application»)</td>
+<td>La dirección quedó registrada como «Web». Agrégala en la plataforma <strong>Single-page application (SPA)</strong>.</td>
+</tr>
+<tr>
+<td><strong>AADSTS700016</strong> (aplicación no encontrada), o «the client does not exist or is not enabled for consumers»</td>
+<td>El ID está mal copiado, o la app no admite cuentas personales (paso 2, punto 4).</td>
+</tr>
+<tr>
+<td><strong>AADSTS65001</strong> o pide permisos que no puede dar</td>
+<td>Acepta la pantalla de permisos. Si usas una cuenta de trabajo, la organización puede bloquearlo: usa una cuenta personal.</td>
+</tr>
+<tr>
+<td>El indicador dice <strong>Reconectar</strong></td>
+<td>Tócalo e inicia sesión. Es normal una vez al día.</td>
+</tr>
+<tr>
+<td>«El archivo compartido ya no está disponible»</td>
+<td>Se borró o dejó de compartirse. Crea una invitación nueva.</td>
+</tr>
+<tr>
+<td>«No tiene permiso para modificar el archivo»</td>
+<td>El enlace era de solo lectura. Invita de nuevo con un enlace de <strong>edición</strong>.</td>
+</tr>
+<tr>
+<td>La app parece no actualizarse</td>
+<td>Ciérrala y ábrela dos veces: se actualiza sola al volver a tener conexión.</td>
+</tr>
+<tr>
+<td>Un familiar con Gmail no puede entrar</td>
+<td>Debe crear una cuenta de Microsoft con ese correo (<em>account.microsoft.com</em>).</td>
+</tr>
+</tbody>
+</table>
+<h2>Qué se probó y qué no</h2>
+<p>La lógica (fusión de cambios, cálculos, reportes) tiene pruebas automáticas, y la app completa se probó en un navegador, en celular y en PC: carga de movimientos, reportes, presupuesto, copias, instalación, modo sin conexión, dos dispositivos trabajando a la vez, invitación, vencimiento de sesión y modo oscuro.</p>
+<p>La conexión con OneDrive se probó contra un Microsoft <strong>simulado</strong> que reproduce el protocolo oficial (inicio de sesión, carpetas, enlaces compartidos, control de versiones). <strong>No pudo probarse contra Microsoft real</strong>, así que la primera vez haz esta verificación de cinco minutos:</p>
+<ol>
+<li>Inicia sesión y toca <strong>Guardar mi base en OneDrive</strong>: en OneDrive debe aparecer <code>FinanzasFamilia/finanzas.json</code> y el indicador debe decir <strong>Al día</strong>.</li>
+<li>Invita a un familiar (o usa otra cuenta tuya): debe ver los mismos movimientos.</li>
+<li>Carga un gasto en cada celular: en menos de un minuto debe verse en el otro (o toca el indicador para sincronizar ya).</li>
+<li>Si algo no anda, mira la tabla anterior; el mensaje de error que aparece en pantalla indica el motivo.</li>
+</ol>
+<h2>Para ir más lejos</h2>
+<ul>
+<li><strong>APK o instalador de Windows:</strong> en <strong>pwabuilder.com</strong> pones la dirección de tu app y genera un paquete para Android (APK) y otro para Windows. No hace falta: la instalación desde el navegador ya queda como una app más.</li>
+<li><strong>Actualizar la app:</strong> reemplaza los archivos del repositorio por los de una versión nueva; los dispositivos la toman solos.</li>
+</ul>
+</main></body></html>

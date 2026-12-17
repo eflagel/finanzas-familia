@@ -1,0 +1,158 @@
+// formmov.js — formulario de gastos, ingresos y transferencias.
+import { S, vivos, porId, alta, modificar, baja, recuperar, buscarOCrear, guardarAjustes } from '../store.js';
+import * as C from '../calc.js';
+import { hoy, fechaValida, parseMonto, esc, cmpCodigo } from '../util.js';
+import { hoja, toast, confirmar, opciones, acciones, formularios, valores } from '../ui.js';
+
+const TXT = { G: ['Pagado desde', 'Concepto del gasto'], I: ['Depositado en', 'Concepto del ingreso'], T: ['Desde la cuenta', ''] };
+let h = null; // hoja abierta
+
+const fondos = sel => vivos('cuentas').filter(c => C.esFondo(c) && c.imputable && (c.activo !== false || c.id === sel)).sort((a, b) => cmpCodigo(a.codigo, b.codigo));
+export function optsFondos(sel, excluir) {
+  const f = fondos(sel);
+  const g = (tipo, t) => { const l = f.filter(c => c.tipo === tipo && c.id !== excluir); return l.length ? `<optgroup label="${t}">${l.map(c => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(c.nombre)} (${c.moneda})</option>`).join('')}</optgroup>` : ''; };
+  return g('A', 'Fondos') + g('P', 'Tarjetas y deudas');
+}
+export function optsConceptos(tipo, sel, vacio = 'Elegir concepto…') {
+  const idx = C.indices(S.db), grupos = new Map();
+  const lista = vivos('cuentas').filter(c => c.tipo === tipo && c.imputable && (c.activo !== false || c.id === sel)).sort((a, b) => cmpCodigo(a.codigo, b.codigo));
+  for (const c of lista) {
+    const r = C.ancestro(idx, c, 2), k = r?.id || '-';
+    if (!grupos.has(k)) grupos.set(k, { n: !r || r.id === c.id ? 'Otros' : r.nombre, items: [] });
+    grupos.get(k).items.push(c);
+  }
+  return (vacio === null ? '' : `<option value="">${esc(vacio)}</option>`) + [...grupos.values()].map(g => `<optgroup label="${esc(g.n)}">${g.items.map(c => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(c.nombre)}</option>`).join('')}</optgroup>`).join('');
+}
+const nombres = t => vivos(t).filter(r => r.activo !== false).map(r => `<option value="${esc(r.nombre)}">`).join('');
+const numTxt = n => (n || n === 0 ? String(n).replace('.', ',') : '');
+
+export function abrirFormMov({ id, tipo = 'G', datos = {} } = {}) {
+  const ed = id ? porId('movimientos', id) : null;
+  const d = ed ? { ...ed } : { tipo, fecha: hoy(), cuentaId: S.aj.ultCuenta || '', miembroId: S.aj.yo || '', ...datos };
+  if (!d.cuentaId || !porId('cuentas', d.cuentaId) || porId('cuentas', d.cuentaId)._d) d.cuentaId = fondos()[0]?.id || '';
+  const prov = porId('proveedores', d.proveedorId), ben = porId('beneficiarios', d.beneficiarioId);
+  const miembros = vivos('miembros').filter(m => m.activo !== false || m.id === d.miembroId);
+  const radio = ['G:Gasto', 'I:Ingreso', 'T:Transferencia'].map(x => { const [v, t] = x.split(':'); return `<label><input type="radio" name="tipo" value="${v}"${d.tipo === v ? ' checked' : ''}>${t}</label>`; }).join('');
+  const cuerpo = `<form id="f-mov" data-form="mov" autocomplete="off" novalidate>
+    <input type="hidden" name="movId" value="${esc(id || '')}">
+    <div class="seg">${radio}</div>
+    <label class="campo"><span id="l-importe">Importe</span><input class="importe-grande num" name="importe" inputmode="decimal" placeholder="0,00" value="${esc(numTxt(d.importe))}"></label>
+    <label class="campo"><span>Fecha</span><input type="date" name="fecha" value="${esc(d.fecha)}"></label>
+    <label class="campo"><span id="l-cuenta">Cuenta</span><select name="cuentaId">${optsFondos(d.cuentaId)}</select></label>
+    <label class="campo" data-solo="T"><span>Hacia la cuenta</span><select name="destinoId">${optsFondos(d.destinoId, d.cuentaId)}</select></label>
+    <label class="campo" id="w-impdest" hidden><span id="l-impdest">Importe que ingresa</span><input name="importeDestino" inputmode="decimal" value="${esc(numTxt(d.importeDestino))}"></label>
+    <label class="campo" data-solo="G,I"><span id="l-conc">Concepto</span><select name="conceptoId" data-tipo="${d.tipo === 'I' ? 'I' : 'G'}">${optsConceptos(d.tipo === 'I' ? 'I' : 'G', d.conceptoId)}</select></label>
+    <label class="campo"><span>Detalle</span><input name="detalle" value="${esc(d.detalle || '')}" placeholder="Opcional" maxlength="140"></label>
+    <label class="campo" data-solo="G"><span>Proveedor</span><input name="proveedor" list="dl-prov" value="${esc(prov?.nombre || '')}" placeholder="Escribe para buscar o crear nuevo"></label>
+    <label class="campo" data-solo="G,I,T"><span id="l-ben">Beneficiario</span><input name="beneficiario" list="dl-ben" value="${esc(ben?.nombre || '')}" placeholder="Opcional"></label>
+    <label class="campo"><span>Miembro de la familia</span><select name="miembroId">${opciones(miembros.map(m => ({ v: m.id, t: m.nombre })), d.miembroId, 'Sin asignar')}</select></label>
+    <details class="mas"${d.comprobante || d.notas ? ' open' : ''}><summary>Más datos</summary>
+      <label class="campo"><span>Nº de comprobante</span><input name="comprobante" value="${esc(d.comprobante || '')}"></label>
+      <label class="campo"><span>Notas</span><textarea name="notas" rows="2">${esc(d.notas || '')}</textarea></label>
+      <label class="chk"><input type="checkbox" name="conciliado" value="1"${d.conciliado ? ' checked' : ''}> Conciliado con el resumen del banco / tarjeta</label>
+    </details>
+    <datalist id="dl-prov">${nombres('proveedores')}</datalist><datalist id="dl-ben">${nombres('beneficiarios')}</datalist>
+  </form>`;
+  const pie = (ed ? '<button type="button" class="btn peligro" data-act="mov-eliminar">Eliminar</button><button type="button" class="btn" data-act="mov-duplicar">Duplicar</button>'
+    : '<button type="button" class="btn" data-act="mov-otro">Guardar y nuevo</button>') + '<button type="submit" form="f-mov" class="btn pri">Guardar</button>';
+  h = hoja({ titulo: ed ? 'Editar movimiento' : 'Nuevo movimiento', cuerpo, pie, onCerrar: () => { h = null; } });
+  const f = h.$('form');
+  aplicarTipo(f);
+  f.addEventListener('change', e => {
+    const n = e.target.name;
+    if (n === 'tipo') aplicarTipo(f);
+    else if (n === 'cuentaId') { const dv = f.destinoId.value; f.destinoId.innerHTML = optsFondos(dv, f.cuentaId.value); actualizarMoneda(f); }
+    else if (n === 'destinoId') actualizarMoneda(f);
+  });
+  f.addEventListener('input', e => { if (e.target.name === 'proveedor') sugerirConcepto(f); });
+  if (!ed) setTimeout(() => f.importe.focus(), 250);
+  return h;
+}
+
+function aplicarTipo(f) {
+  const t = f.tipo.value;
+  f.querySelectorAll('[data-solo]').forEach(el => {
+    const on = el.dataset.solo.split(',').includes(t);
+    el.hidden = !on; el.querySelectorAll('input,select').forEach(i => { i.disabled = !on; });
+  });
+  document.getElementById('l-cuenta').textContent = TXT[t][0];
+  if (t !== 'T') {
+    document.getElementById('l-conc').textContent = TXT[t][1];
+    const sel = f.conceptoId;
+    if (sel.dataset.tipo !== t) { sel.innerHTML = optsConceptos(t, ''); sel.dataset.tipo = t; }
+  }
+  document.getElementById('l-ben').textContent = t === 'I' ? 'Origen del ingreso (beneficiario)' : t === 'T' ? 'Beneficiario de la transferencia' : 'Beneficiario';
+  actualizarMoneda(f);
+}
+function actualizarMoneda(f) {
+  const t = f.tipo.value, o = porId('cuentas', f.cuentaId.value), dest = porId('cuentas', f.destinoId.value);
+  document.getElementById('l-importe').textContent = 'Importe' + (o ? ` (${o.moneda})` : '');
+  const w = document.getElementById('w-impdest');
+  const dif = t === 'T' && o && dest && o.moneda !== dest.moneda;
+  w.hidden = !dif; w.querySelector('input').disabled = !dif;
+  if (dif) document.getElementById('l-impdest').textContent = `Importe que ingresa (${dest.moneda})`;
+}
+function sugerirConcepto(f) {
+  if (f.tipo.value !== 'G' || f.conceptoId.value) return;
+  const p = buscarOCrear('proveedores', f.proveedor.value, {}, false);
+  if (p?.reg.conceptoId && [...f.conceptoId.options].some(o => o.value === p.reg.conceptoId)) f.conceptoId.value = p.reg.conceptoId;
+}
+
+function guardarForm(f, { nuevo = false } = {}) {
+  const v = valores(f), tipo = v.tipo, importe = parseMonto(v.importe);
+  if (!(importe > 0)) { toast('Ingresa un importe mayor a cero', 'err'); f.importe.focus(); return false; }
+  if (!fechaValida(v.fecha)) { toast('La fecha no es válida', 'err'); return false; }
+  if (!v.cuentaId) { toast('Falta la cuenta de fondos. Crea una en Más > Plan de cuentas.', 'err'); return false; }
+  const dat = {
+    tipo, fecha: v.fecha, cuentaId: v.cuentaId, importe, detalle: (v.detalle || '').trim(), comprobante: (v.comprobante || '').trim(),
+    notas: (v.notas || '').trim(), miembroId: v.miembroId || '', conciliado: !!v.conciliado,
+    destinoId: '', importeDestino: null, conceptoId: '', proveedorId: '', beneficiarioId: '',
+  };
+  if (tipo === 'T') {
+    if (!v.destinoId) { toast('Elige la cuenta de destino', 'err'); return false; }
+    if (v.destinoId === v.cuentaId) { toast('El origen y el destino deben ser distintos', 'err'); return false; }
+    dat.destinoId = v.destinoId;
+    const o = porId('cuentas', v.cuentaId), d = porId('cuentas', v.destinoId);
+    if (o.moneda !== d.moneda) {
+      const imp = parseMonto(v.importeDestino);
+      if (!(imp > 0)) { toast(`Indica el importe que ingresa en ${d.moneda}`, 'err'); return false; }
+      dat.importeDestino = imp;
+    } else dat.importeDestino = importe;
+  } else {
+    if (!v.conceptoId) { toast('Elige un concepto', 'err'); return false; }
+    dat.conceptoId = v.conceptoId;
+    if (tipo === 'G' && (v.proveedor || '').trim()) {
+      const r = buscarOCrear('proveedores', v.proveedor, { conceptoId: v.conceptoId });
+      dat.proveedorId = r.reg.id; if (r.nuevo) toast(`Proveedor nuevo: ${r.reg.nombre}`);
+    }
+  }
+  if ((v.beneficiario || '').trim()) {
+    const r = buscarOCrear('beneficiarios', v.beneficiario, tipo === 'T' ? {} : { conceptoId: v.conceptoId });
+    dat.beneficiarioId = r.reg.id; if (r.nuevo) toast(`Beneficiario nuevo: ${r.reg.nombre}`);
+  }
+  if (v.movId) modificar('movimientos', v.movId, dat); else alta('movimientos', dat);
+  guardarAjustes({ ultCuenta: dat.cuentaId }, true);
+  if (nuevo) {
+    ['importe', 'importeDestino', 'detalle', 'proveedor', 'beneficiario', 'comprobante', 'notas'].forEach(n => { if (f[n]) f[n].value = ''; });
+    f.conciliado.checked = false; f.importe.focus(); toast('Guardado. Puedes cargar otro.');
+  } else { toast('Movimiento guardado'); h?.cerrar(); }
+  return true;
+}
+
+formularios({ mov: f => guardarForm(f) });
+acciones({
+  'mov-otro': el => guardarForm(el.closest('.hoja').querySelector('form'), { nuevo: true }),
+  'mov-eliminar': async el => {
+    const id = el.closest('.hoja').querySelector('[name=movId]').value;
+    if (!await confirmar({ titulo: 'Eliminar movimiento', texto: 'Se eliminará este movimiento y los saldos se recalcularán.', ok: 'Eliminar', peligro: true })) return;
+    baja('movimientos', id);
+    await h?.cerrar();
+    toast('Movimiento eliminado', { accion: 'Deshacer', fn: () => recuperar('movimientos', id), ms: 6000 });
+  },
+  'mov-duplicar': async el => {
+    const f = el.closest('.hoja').querySelector('form'); const m = porId('movimientos', f.movId.value);
+    await h?.cerrar();
+    abrirFormMov({ tipo: m.tipo, datos: { ...m, id: undefined, fecha: hoy(), conciliado: false } });
+  },
+  'nuevo-mov': () => abrirFormMov({}),
+});

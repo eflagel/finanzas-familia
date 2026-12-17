@@ -1,0 +1,59 @@
+// presupuesto.js — presupuesto mensual por concepto de gasto y comparación con lo real.
+import { S, vivos, porId, alta, modificar, baja, config, monedasEnUso } from '../store.js';
+import * as C from '../calc.js';
+import { esc, fmtMonto, fmtMesLargo, hoy, mesDe, addMeses, parseMonto, fmtPct, cmpCodigo, MONEDAS } from '../util.js';
+import { registrar, pintar } from '../nav.js';
+import { ico, hoja, confirmar, toast, acciones, formularios, cambios, valores, campo, selectorCampo } from '../ui.js';
+import { optsConceptos } from './formmov.js';
+import { verMovimientos } from './movimientos.js';
+
+let ym = mesDe(hoy()), moneda = null, hAct = null;
+const mon = () => moneda || config().monedaBase || 'ARS';
+const clase = p => (p > 100 ? 'mal' : p >= 80 ? 'med' : '');
+
+registrar('presupuesto', {
+  titulo: 'Presupuesto', tab: 'mas',
+  render() {
+    const idx = C.indices(S.db), m = mon(), r = C.presupuestoVsReal(S.db, idx, ym, m), monedas = monedasEnUso();
+    const pct = r.presupuesto ? (r.real / r.presupuesto) * 100 : 0;
+    const filas = r.filas.map(f => `<button class="fila" data-act="pre-editar" data-id="${esc(f.id)}"><span class="grow"><div class="row"><span class="tit grow">${esc(f.nombre)}</span><span class="small num ${f.dif < 0 ? 'neg' : 'muted'}">${fmtMonto(f.real, m)} / ${fmtMonto(f.presupuesto, m)}</span></div>
+      <div class="barra mt"><i class="${clase(f.pct)}" style="width:${Math.min(100, f.pct)}%"></i></div>
+      <div class="small muted">${f.dif >= 0 ? `Quedan ${fmtMonto(f.dif, m)}` : `Excedido en ${fmtMonto(-f.dif, m)}`} · ${fmtPct(f.pct)}</div></span></button>`).join('');
+    return `<div class="mes-nav"><button class="icono" data-act="pre-mes" data-d="-1">${ico('izq')}</button><b>${fmtMesLargo(ym)}</b><button class="icono" data-act="pre-mes" data-d="1">${ico('der')}</button></div>
+    ${monedas.length > 1 ? `<div class="pills">${monedas.map(x => `<button class="${x === m ? 'on' : ''}" data-act="pre-moneda" data-v="${x}">${x}</button>`).join('')}</div>` : ''}
+    <div class="card"><div class="row"><b class="grow">Presupuesto del mes</b><span class="num">${fmtMonto(r.real, m)} de ${fmtMonto(r.presupuesto, m)}</span></div>
+      <div class="barra mt"><i class="${clase(pct)}" style="width:${Math.min(100, pct)}%"></i></div>
+      ${r.sinPresupuesto ? `<p class="small muted" style="margin-bottom:0">Gastos sin presupuesto asignado: ${fmtMonto(r.sinPresupuesto, m)}</p>` : ''}</div>
+    <div class="row mb"><span class="muted small grow">Define cuánto planeas gastar por mes en cada concepto; se compara con lo registrado.</span><button class="btn pri" data-act="pre-nuevo">${ico('plus', 16)} Agregar</button></div>
+    <div class="card lista" style="padding:4px 10px">${filas || '<div class="vacio">Aún no hay presupuestos. Agrega un concepto con su monto mensual.</div>'}</div>`;
+  },
+});
+
+function abrirPres(conceptoId) {
+  const p = conceptoId ? S.db.presupuestos.find(x => !x._d && x.conceptoId === conceptoId && (x.moneda || 'ARS') === mon()) : null;
+  const usados = new Set(S.db.presupuestos.filter(x => !x._d && (x.moneda || 'ARS') === mon()).map(x => x.conceptoId));
+  const sel = optsConceptos('G', conceptoId).replace(/<option value="([^"]+)"/g, (s, v) => (usados.has(v) && v !== conceptoId ? `<option value="${v}" disabled` : s));
+  const cuerpo = `<form id="f-pre" data-form="pre" autocomplete="off"><input type="hidden" name="presId" value="${esc(p?.id || '')}">
+    <label class="campo"><span>Concepto de gasto</span><select name="conceptoId" ${p ? 'disabled' : ''}>${sel}</select></label>
+    ${campo({ label: `Monto mensual (${mon()})`, name: 'importe', valor: p ? String(p.importe).replace('.', ',') : '', attrs: 'inputmode="decimal" placeholder="0,00"' })}</form>`;
+  hAct = hoja({ titulo: p ? 'Editar presupuesto' : 'Nuevo presupuesto', cuerpo, clase: 'chica',
+    pie: `${p ? `<button class="btn peligro" data-act="pre-borrar" data-id="${esc(p.id)}">Quitar</button><button class="btn" data-act="pre-ver" data-id="${esc(p.conceptoId)}">Ver gastos</button>` : ''}<button class="btn pri" type="submit" form="f-pre">Guardar</button>` });
+}
+formularios({
+  pre: async f => {
+    const v = valores(f), importe = parseMonto(v.importe), conceptoId = v.conceptoId || f.conceptoId.value;
+    if (!conceptoId) return toast('Elige un concepto', 'err');
+    if (!(importe > 0)) return toast('Ingresa un monto mayor a cero', 'err');
+    if (v.presId) modificar('presupuestos', v.presId, { importe }); else alta('presupuestos', { conceptoId, importe, moneda: mon() });
+    toast('Guardado'); await hAct?.cerrar();
+  },
+});
+acciones({
+  'pre-mes': el => { ym = addMeses(ym, Number(el.dataset.d)); pintar(); },
+  'pre-moneda': el => { moneda = el.dataset.v; pintar(); },
+  'pre-nuevo': () => abrirPres(),
+  'pre-editar': el => abrirPres(el.dataset.id),
+  'pre-borrar': async el => { baja('presupuestos', el.dataset.id); toast('Presupuesto quitado'); await hAct?.cerrar(); },
+  'pre-ver': async el => { await hAct?.cerrar(); const [y, m] = ym.split('-').map(Number); verMovimientos({ conceptoId: el.dataset.id, tipo: 'G', desde: `${ym}-01`, hasta: `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}` }); },
+});
+void vivos; void porId; void confirmar; void cambios; void selectorCampo; void MONEDAS; void cmpCodigo;

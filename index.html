@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Finanzas Familia</title>
+<meta name="description" content="Ingresos, gastos y transferencias de la familia, con la base de datos en OneDrive.">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finanzas">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app" class="app" hidden>
+  <aside class="side" id="side"></aside>
+  <div class="main">
+    <header class="top">
+      <h1 id="titulo">Finanzas Familia</h1>
+      <button class="sync" id="chip-sync" data-act="sync-chip" aria-label="Estado de sincronización"></button>
+    </header>
+    <main id="vista" tabindex="-1"></main>
+  </div>
+  <nav class="tabbar" id="tabbar" aria-label="Principal"></nav>
+  <button class="fab" id="fab" data-act="nuevo-mov" aria-label="Nuevo movimiento">+</button>
+</div>
+<div id="bienvenida" hidden></div>
+<div id="hojas"></div>
+<div id="toasts" aria-live="polite"></div>
+<noscript><p style="padding:24px;font:16px sans-serif">Esta aplicación necesita JavaScript habilitado.</p></noscript>
+<script src="config.js"></script>
+<script src="lib/chart.umd.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
