@@ -3,6 +3,7 @@
 import { docVacio, normalizar, TABLAS } from './merge.js';
 import { planInicial } from './seed.js';
 import { uid, ahora, norm, cmpCodigo, r2 } from './util.js';
+import { idCotizacion } from './cotizaciones.js';
 
 export const S = { db: null, aj: {}, version: 0, vDatos: 0 };
 const oyentes = new Set();
@@ -111,6 +112,28 @@ export function recuperar(tabla, id) {
 }
 export function modificarConfig(cambios) {
   Object.assign(S.db.config, cambios, { _u: ahora() }); tocar();
+}
+
+// ---------- Cotizaciones (tipos de cambio) ----------
+// Una por moneda y día, con id fijo (q:USD:2026-12-17): dos dispositivos que cargan la misma no se duplican.
+export function guardarCotizacion({ moneda, fecha, tasa, nota = '', origen = 'manual' }) {
+  const id = idCotizacion(moneda, fecha), t = ahora();
+  let r = S.db.cotizaciones.find(x => x.id === id);
+  if (r) { Object.assign(r, { moneda, fecha, tasa, nota, origen, _u: t, _by: quien() }); delete r._d; }
+  else { r = { id, moneda, fecha, tasa, nota, origen, _c: t, _u: t, _by: quien() }; S.db.cotizaciones.push(r); }
+  tocar(); return r;
+}
+// Aplica el plan de cotizaciones.js › planearImportacion en un solo cambio (no hay una sincronización por fila).
+export function importarCotizaciones(plan) {
+  for (const f of plan.nuevas) {
+    const t = ahora();
+    S.db.cotizaciones.push({ id: f.id, moneda: f.moneda, fecha: f.fecha, tasa: f.tasa, nota: '', origen: 'google', _c: t, _u: t, _by: quien() });
+  }
+  for (const f of plan.cambiadas) {
+    const r = S.db.cotizaciones.find(x => x.id === f.id);
+    if (r) Object.assign(r, { tasa: f.tasa, _u: ahora(), _by: quien() });
+  }
+  if (plan.nuevas.length || plan.cambiadas.length) tocar();
 }
 // Aplica un documento resultante de sincronizar/restaurar (no marca "pendiente").
 // origen 'sync' = viene de la nube (no dispara otra sincronización); 'datos' = cambio local (sí la dispara).

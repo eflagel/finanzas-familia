@@ -1,14 +1,15 @@
 // reportes.js — reportes y gráficos: análisis por variable, evolución mensual, cuadro concepto × mes y saldos.
 import { S, config, monedasEnUso, vivos } from '../store.js';
 import * as C from '../calc.js';
-import { hoy, mesDe, primerDia, ultimoDia, addMeses, mesesEntre, fmtMonto, fmtNum, fmtMes, fmtPct, fmtMesLargo, fmtFecha, esc, csv, stamp, cmpCodigo } from '../util.js';
+import { hoy, mesDe, primerDia, ultimoDia, addMeses, mesesEntre, fmtMonto, fmtNum, fmtMes, fmtPct, fmtMesLargo, fmtFecha, fmtTasa, esc, csv, stamp, cmpCodigo, r2 } from '../util.js';
 import { registrar, pintar } from '../nav.js';
 import { ico, acciones, cambios, descargar, toast, opciones } from '../ui.js';
 import { torta, leyenda, barras, lineas, COL_ING, COL_GAS, COL_NETO } from '../graficos.js';
 import { verMovimientos } from './movimientos.js';
+import { abrirCotizacion, autoCotizaciones } from './cambio.js';
 
-const RP = { rep: 'variable', periodo: 'mes', desde: '', hasta: '', moneda: '', miembroId: '', cuentaId: '', medida: 'G', dim: 'rubro' };
-const REPS = [['variable', 'Por variable'], ['mensual', 'Mes a mes'], ['cuadro', 'Concepto × mes'], ['saldos', 'Saldos']];
+const RP = { rep: 'variable', periodo: 'mes', desde: '', hasta: '', moneda: '', miembroId: '', cuentaId: '', medida: 'G', dim: 'rubro', fechaPat: '' };
+const REPS = [['variable', 'Por variable'], ['mensual', 'Mes a mes'], ['cuadro', 'Concepto × mes'], ['saldos', 'Saldos'], ['patrimonio', 'Patrimonio']];
 const PERIODOS = [['mes', 'Este mes'], ['mes-ant', 'Mes anterior'], ['3m', 'Últimos 3 meses'], ['6m', 'Últimos 6 meses'], ['12m', 'Últimos 12 meses'], ['anio', 'Este año'], ['anio-ant', 'Año anterior'], ['todo', 'Todo el historial'], ['rango', 'Personalizado…']];
 const DIMS = [['rubro', 'Rubro'], ['concepto', 'Concepto'], ['miembro', 'Miembro de la familia'], ['proveedor', 'Proveedor'], ['beneficiario', 'Beneficiario'], ['cuenta', 'Cuenta de fondos'], ['mes', 'Mes'], ['dia', 'Día de la semana']];
 const TORTA = ['rubro', 'miembro', 'cuenta'];
@@ -39,6 +40,11 @@ registrar('reportes', {
   titulo: 'Reportes', tab: 'reportes',
   render() {
     const doc = S.db, idx = C.indices(doc), monedas = monedasEnUso();
+    if (RP.rep === 'patrimonio') {
+      ult = null;
+      const pills = REPS.map(([v, t]) => `<button class="${RP.rep === v ? 'on' : ''}" data-act="rp-tipo" data-v="${v}">${t}</button>`).join('');
+      try { return `<div class="pills">${pills}</div>` + repPatrimonio(idx); } catch (e) { console.error(e); return `<div class="pills">${pills}</div><div class="aviso err">No se pudo generar el reporte.</div>`; }
+    }
     if (!RP.moneda || !monedas.includes(RP.moneda)) RP.moneda = config().monedaBase || monedas[0];
     const [desde, hasta] = rango();
     const movs = C.filtrarMov(doc, idx, { desde, hasta, miembroId: RP.rep === 'saldos' ? '' : RP.miembroId, cuentaId: RP.cuentaId });
@@ -58,7 +64,7 @@ registrar('reportes', {
       return cab + cuerpo;
     } catch (e) { console.error(e); return cab + '<div class="aviso err">No se pudo generar el reporte.</div>'; }
   },
-  montar() { ult?.montar?.(); },
+  montar() { ult?.montar?.(); if (RP.rep === 'patrimonio') autoCotizaciones(); },
 });
 
 const exportar = () => `<button class="btn chico" data-act="rp-exportar">${ico('descarga', 14)} Exportar a Excel</button>`;
@@ -133,6 +139,50 @@ function repSaldos(idx) {
     <div class="card"><div class="tabla-wrap"><table class="tabla"><thead><tr><th>Cuenta</th><th>Saldo actual (${m})</th></tr></thead><tbody>${filas}<tr class="tot"><td>Patrimonio neto</td><td class="num ${total < 0 ? 'neg' : ''}">${fmtNum(total)}</td></tr></tbody></table></div></div>`;
 }
 
+// Patrimonio: saldo de todas las cuentas valuado en la moneda base a la cotización vigente en la fecha elegida.
+function repPatrimonio(idx) {
+  const b = config().monedaBase || 'ARS', fecha = RP.fechaPat || hoy(), p = C.patrimonio(S.db, idx, fecha, b);
+  const conSaldo = p.filas.filter(f => f.saldo !== 0), sinSaldo = p.filas.filter(f => f.saldo === 0), acc = p.filas.length, filtros = `<div class="filtros"><label class="campo" style="margin-bottom:0"><span>Valuado al día</span><input type="date" data-chg="rp-f" data-k="fechaPat" value="${esc(RP.fechaPat || fecha)}"></label></div>
+    <div class="pills"><button data-act="rp-pat-fecha" data-v="hoy">Hoy</button><button data-act="rp-pat-fecha" data-v="mes">Cierre del mes anterior</button><button data-act="rp-pat-fecha" data-v="anio">Cierre del año anterior</button></div>`;
+  if (!acc) return filtros + vacio;
+  const textoCot = f => {
+    if (f.moneda === b) return '';
+    if (f.tasa == null) return '<span class="chip warn">sin cotización</span>';
+    return `${fmtMonto(f.saldo, f.moneda)} × ${fmtTasa(f.tasa)} <br><span class="muted">Cotización del ${fmtFecha(f.fechaCot)}${f.dias > 0 ? ` (${f.dias} ${f.dias === 1 ? 'día' : 'días'} antes)` : ''}</span>`;
+  };
+  const fila = f => `<button class="fila" style="padding:9px 4px" data-act="rp-cuenta" data-id="${esc(f.id)}"><span class="grow"><div class="tit">${esc(f.nombre)}${f.moneda !== b ? ` <span class="chip">${esc(f.moneda)}</span>` : ''}${f.activa ? '' : ' <span class="chip">inactiva</span>'}</div>
+    ${f.moneda !== b ? `<div class="sub">${textoCot(f)}</div>` : ''}</span>
+    <span class="imp ${(f.valor ?? 0) < 0 ? 'neg' : ''}">${f.valor == null ? '–' : fmtMonto(f.valor, b)}</span></button>`;
+  const bloque = (tipo, titulo, total) => {
+    const fs = conSaldo.filter(f => f.tipo === tipo); if (!fs.length) return '';
+    return `<div class="row" style="padding:8px 8px;margin-top:6px;background:var(--sub);border-radius:8px"><b class="grow">${titulo}</b><b class="num ${total < 0 ? 'neg' : ''}">${fmtMonto(total, b)}</b></div><div class="lista">${fs.map(fila).join('')}</div>`;
+  };
+  const faltan = p.sinCotizacion.map(s => `<div class="aviso"><span>${ico('alerta', 20)}</span><div class="grow"><b>Falta la cotización de ${esc(s.moneda)} al ${fmtFecha(fecha)}.</b><br>Esas cuentas no se suman al total${s.posterior ? ` (la primera cargada es del ${fmtFecha(s.posterior)})` : ''}.
+    <div class="mt"><button class="btn chico pri" data-act="rp-pat-cotizar" data-m="${esc(s.moneda)}">Cargar cotización de ${esc(s.moneda)}</button></div></div></div>`).join('');
+  const kpis = `<div class="grid g3 mb"><div class="kpi"><span>Activos</span><b class="num">${fmtMonto(p.activos, b)}</b></div>
+    <div class="kpi"><span>Pasivos (tarjetas y deudas)</span><b class="num ${p.pasivos < 0 ? 'neg' : ''}">${fmtMonto(p.pasivos, b)}</b></div>
+    <div class="kpi"><span>Patrimonio neto</span><b class="num ${p.neto < 0 ? 'neg' : 'ing'}">${fmtMonto(p.neto, b)}</b></div></div>`;
+  // Composición de los activos por moneda (solo valores positivos)
+  const pos = p.filas.filter(f => f.tipo === 'A' && f.valor > 0), totPos = pos.reduce((s2, f) => s2 + f.valor, 0), mapa = new Map();
+  pos.forEach(f => mapa.set(f.moneda, (mapa.get(f.moneda) || 0) + f.valor));
+  const comp = [...mapa.entries()].map(([m, v]) => ({ nombre: m, total: r2(v), n: 1, pct: totPos ? (v / totPos) * 100 : 0 })).sort((x, y) => y.total - x.total);
+  const resumen = p.porMoneda.map(o => `<tr><td>${esc(o.moneda)}</td><td class="num">${fmtNum(o.saldo)}</td><td class="num">${o.moneda === b ? '–' : o.tasa == null ? '<span class="chip warn">falta</span>' : fmtTasa(o.tasa)}</td><td class="num">${o.falta ? '–' : fmtNum(o.valor)}</td></tr>`).join('');
+  ult = {
+    filas: [[`Patrimonio al ${fmtFecha(fecha)}`, `Valuado en ${b}`], ['Tipo', 'Cuenta', 'Moneda', 'Saldo', 'Cotización', 'Fecha de la cotización', `Valuado en ${b}`],
+      ...p.filas.map(f => [f.tipo === 'A' ? 'Activo' : 'Pasivo', f.nombre, f.moneda, f.saldo, f.moneda === b ? 1 : (f.tasa ?? 'SIN COTIZACIÓN'), f.moneda === b ? '' : (f.fechaCot ? fmtFecha(f.fechaCot) : ''), f.valor ?? '']),
+      [], ['', 'Activos', '', '', '', '', p.activos], ['', 'Pasivos', '', '', '', '', p.pasivos], ['', 'PATRIMONIO NETO', '', '', '', '', p.neto]],
+    montar: () => { if (comp.length > 1 && document.getElementById('g-pat')) { const top = torta('g-pat', comp, b, 8); document.getElementById('g-pat-leg').innerHTML = leyenda(top, b); } },
+  };
+  return `${filtros}${faltan}${kpis}
+    <div class="card"><div class="row mb"><h3 class="grow" style="margin:0">Patrimonio al ${fmtFecha(fecha)}</h3>${exportar()}</div>
+      ${conSaldo.length ? '' : '<div class="vacio small">Todas las cuentas están en cero a esa fecha.</div>'}${bloque('A', 'Activos', p.activos)}${bloque('P', 'Pasivos', p.pasivos)}
+      <div class="row" style="padding:12px 4px 2px;border-top:2px solid var(--tx2);margin-top:6px"><b class="grow">Patrimonio neto</b><b class="num ${p.neto < 0 ? 'neg' : ''}" style="font-size:18px">${fmtMonto(p.neto, b)}</b></div>
+      <p class="small muted" style="margin:8px 0 0">Valuado en ${esc(b)} con la última cotización cargada hasta el ${fmtFecha(fecha)}. Las tarjetas y deudas restan.${sinSaldo.length ? ` Sin saldo a esa fecha: ${sinSaldo.map(f => esc(f.nombre)).join(', ')}.` : ''}</p></div>
+    ${p.porMoneda.length > 1 ? `<div class="card"><h3>Resumen por moneda</h3><div class="tabla-wrap"><table class="tabla"><thead><tr><th>Moneda</th><th>Saldo</th><th>Cotización</th><th>Valuado (${esc(b)})</th></tr></thead><tbody>${resumen}</tbody></table></div>
+      <div class="row mt"><button class="btn chico" data-act="ir" data-v="cambio">${ico('divisa', 14)} Tipos de cambio</button></div></div>` : ''}
+    ${comp.length > 1 ? `<div class="card"><h3>Activos por moneda (valuados en ${esc(b)})</h3><div class="graf"><canvas id="g-pat"></canvas></div><div id="g-pat-leg"></div></div>` : ''}`;
+}
+
 cambios({ 'rp-f': el => { RP[el.dataset.k] = el.value; if (el.dataset.k === 'periodo' && el.value !== 'rango') { RP.desde = ''; RP.hasta = ''; } pintar(); } });
 acciones({
   'rp-tipo': el => { RP.rep = el.dataset.v; if (RP.rep !== 'variable' && (RP.periodo === 'mes' || RP.periodo === 'mes-ant')) RP.periodo = '6m'; pintar(); },
@@ -140,6 +190,12 @@ acciones({
   'rp-mes': el => verMovimientos({ desde: primerDia(el.dataset.mes), hasta: ultimoDia(el.dataset.mes), miembroId: RP.miembroId, cuentaId: RP.cuentaId }),
   'rp-concepto': el => { const [desde, hasta] = rango(); verMovimientos({ desde, hasta, tipo: RP.medida, conceptoId: el.dataset.id, miembroId: RP.miembroId, cuentaId: RP.cuentaId }); },
   'rp-cuenta': el => verMovimientos({ cuentaId: el.dataset.id }),
+  'rp-pat-fecha': el => {
+    const h = hoy(), v = el.dataset.v;
+    RP.fechaPat = v === 'mes' ? ultimoDia(addMeses(mesDe(h), -1)) : v === 'anio' ? `${Number(h.slice(0, 4)) - 1}-12-31` : '';
+    pintar();
+  },
+  'rp-pat-cotizar': el => abrirCotizacion({ moneda: el.dataset.m, fecha: RP.fechaPat || hoy() }),
   'rp-drill': el => {
     const [desde, hasta] = rango(), c = el.dataset.clave, f = { desde, hasta, tipo: RP.medida, miembroId: RP.miembroId, cuentaId: RP.cuentaId };
     const k = { rubro: 'rubroId', concepto: 'conceptoId', miembro: 'miembroId', proveedor: 'proveedorId', beneficiario: 'beneficiarioId', cuenta: 'cuentaId' }[RP.dim];

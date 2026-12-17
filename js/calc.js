@@ -1,5 +1,5 @@
 // calc.js — cálculos puros: saldos, filtros, agrupaciones y tablas para reportes.
-import { cmpCodigo, norm, r2, ultimoDia, diaSemana, fmtMes, DIAS } from './util.js';
+import { cmpCodigo, norm, r2, ultimoDia, diaSemana, fmtMes, DIAS, difDias } from './util.js';
 
 export const vivos = a => (a || []).filter(r => !r._d);
 export const esFondo = c => !!c && (c.tipo === 'A' || c.tipo === 'P');
@@ -177,4 +177,65 @@ export function presupuestoVsReal(doc, idx, ym, moneda) {
   }
   filas.sort((a, b) => cmpCodigo(a.codigo, b.codigo));
   return { filas, presupuesto: r2(totPres), real: r2(realPres), sinPresupuesto: r2(totalReal - realPres), totalReal: r2(totalReal) };
+}
+
+// ---------- Cotizaciones y patrimonio ----------
+// Cotización de una moneda para una fecha: la última cargada con fecha igual o anterior (nunca una posterior).
+// La moneda base vale 1. Devuelve { tasa, fecha, origen, id } o null si todavía no hay ninguna.
+export function cotizacionVigente(doc, moneda, fecha, base = 'ARS') {
+  if (!moneda || moneda === base) return { tasa: 1, fecha, origen: 'base' };
+  let m = null;
+  for (const q of doc.cotizaciones || []) {
+    if (q._d || q.moneda !== moneda || q.fecha > fecha) continue;
+    if (!m || q.fecha > m.fecha || (q.fecha === m.fecha && (q._u || 0) > (m._u || 0))) m = q;
+  }
+  return m ? { tasa: m.tasa, fecha: m.fecha, origen: m.origen || 'manual', id: m.id } : null;
+}
+// La cotización más cercana a una fecha (antes o después): sirve para detectar un valor tipeado de más o de menos.
+export function cotizacionCercana(doc, moneda, fecha, excluirId = '') {
+  let m = null, dm = Infinity;
+  for (const q of doc.cotizaciones || []) {
+    if (q._d || q.moneda !== moneda || q.id === excluirId) continue;
+    const d = Math.abs(difDias(q.fecha, fecha));
+    if (d < dm) { m = q; dm = d; }
+  }
+  return m;
+}
+// Primera cotización cargada después de una fecha (para explicar por qué falta).
+export function cotizacionPosterior(doc, moneda, fecha) {
+  let m = null;
+  for (const q of doc.cotizaciones || []) if (!q._d && q.moneda === moneda && q.fecha > fecha && (!m || q.fecha < m.fecha)) m = q;
+  return m;
+}
+
+// Patrimonio a una fecha: saldo de todas las cuentas de fondos (activos) y tarjetas/deudas (pasivos, con saldo negativo)
+// valuado en la moneda base con la cotización vigente a esa fecha. Si falta la cotización de una moneda, esas cuentas
+// no se suman al total y se informan en `sinCotizacion` (no se inventa ningún valor).
+export function patrimonio(doc, idx, fecha, base = 'ARS') {
+  const sal = saldos(doc, idx, fecha), filas = [];
+  for (const c of doc.cuentas) {
+    if (c._d || !esFondo(c) || !c.imputable) continue;
+    const saldo = sal.get(c.id) || 0;
+    if (!saldo && c.activo === false) continue;
+    const moneda = c.moneda || base, cot = cotizacionVigente(doc, moneda, fecha, base);
+    filas.push({
+      id: c.id, codigo: c.codigo, nombre: c.nombre, tipo: c.tipo, moneda, saldo, activa: c.activo !== false,
+      tasa: cot ? cot.tasa : null, fechaCot: cot ? cot.fecha : null, origen: cot ? cot.origen : null,
+      dias: cot && cot.origen !== 'base' ? difDias(fecha, cot.fecha) : 0,
+      valor: cot ? r2(saldo * cot.tasa) : (saldo ? null : 0),
+    });
+  }
+  filas.sort((a, b) => (a.tipo === b.tipo ? cmpCodigo(a.codigo, b.codigo) : a.tipo < b.tipo ? -1 : 1));
+  const suma = tipo => r2(filas.filter(f => f.tipo === tipo && f.valor != null).reduce((s, f) => s + f.valor, 0));
+  const activos = suma('A'), pasivos = suma('P');
+  const por = new Map();
+  for (const f of filas) {
+    const o = por.get(f.moneda) || { moneda: f.moneda, saldo: 0, valor: 0, tasa: f.tasa, fechaCot: f.fechaCot, dias: f.dias, origen: f.origen, falta: false };
+    o.saldo += f.saldo; if (f.valor != null) o.valor += f.valor; else o.falta = true;
+    por.set(f.moneda, o);
+  }
+  const porMoneda = [...por.values()].map(o => ({ ...o, saldo: r2(o.saldo), valor: r2(o.valor) }))
+    .sort((a, b) => (a.moneda === base ? -1 : b.moneda === base ? 1 : a.moneda.localeCompare(b.moneda)));
+  const sinCotizacion = porMoneda.filter(o => o.falta).map(o => ({ moneda: o.moneda, posterior: cotizacionPosterior(doc, o.moneda, fecha)?.fecha || null }));
+  return { fecha, base, filas, activos, pasivos, neto: r2(activos + pasivos), porMoneda, sinCotizacion };
 }

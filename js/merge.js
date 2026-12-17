@@ -3,7 +3,7 @@
 // Regla de fusión: gana el registro con _u mayor; ante empate gana el remoto (copia compartida).
 import { uid } from './util.js';
 
-export const TABLAS = ['miembros', 'cuentas', 'proveedores', 'beneficiarios', 'movimientos', 'presupuestos'];
+export const TABLAS = ['miembros', 'cuentas', 'proveedores', 'beneficiarios', 'movimientos', 'presupuestos', 'cotizaciones'];
 export const FORMATO = 'finanzas-familia';
 export const VERSION = 1;
 

@@ -88,6 +88,35 @@ export function parseMonto(s) {
   return isFinite(n) ? r2(neg ? -n : n) : NaN;
 }
 
+// ---------- Cotizaciones (tipos de cambio) ----------
+// A diferencia de los importes (2 decimales), una cotización admite hasta 6.
+export const r6 = n => Math.round((Number(n) + Number.EPSILON) * 1e6) / 1e6;
+const nfT = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+export const fmtTasa = n => nfT.format(r6(n || 0));
+// Cotización escrita a mano: "1.250,50", "1250,5", "1250.5". Debe ser mayor que cero.
+export function parseTasa(s) {
+  if (typeof s === 'number') return isFinite(s) && s > 0 ? r6(s) : NaN;
+  s = String(s ?? '').trim().replace(/[\s$€]|US|R\$/g, '');
+  if (!s || s[0] === '-') return NaN;
+  const c = s.lastIndexOf(','), p = s.lastIndexOf('.');
+  if (c >= 0 && p >= 0) {
+    const dec = c > p ? ',' : '.', mil = dec === ',' ? '.' : ',';
+    s = s.split(mil).join('').replace(dec, '.');
+  } else if (c >= 0) {
+    s = s.split(',').length > 2 ? s.split(',').join('') : s.replace(',', '.');
+  } else if (p >= 0 && /^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) {
+    s = s.split('.').join('');
+  }
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+  const n = parseFloat(s);
+  return isFinite(n) && n > 0 ? r6(n) : NaN;
+}
+// Días entre dos fechas AAAA-MM-DD (a - b).
+export function difDias(a, b) {
+  const [y1, m1, d1] = a.split('-').map(Number), [y2, m2, d2] = b.split('-').map(Number);
+  return Math.round((Date.UTC(y1, m1 - 1, d1) - Date.UTC(y2, m2 - 1, d2)) / 864e5);
+}
+
 // ---------- Texto ----------
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
