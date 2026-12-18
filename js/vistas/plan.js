@@ -86,7 +86,7 @@ function abrirCuenta({ id, padre, grupo }) {
     ${fondo ? `<label class="campo"><span>Plazo</span><select name="plazo">${opcionesPlazo(C.indices(S.db), padreId, c?.plazo || '')}</select>
       <small>Corto plazo: dinero que usarás, o deudas que pagarás, dentro de más o menos un año. Largo plazo: ahorros e inversiones que no tocarás para cancelar deudas cercanas, y deudas que vencen más adelante. Sirve para comparar el patrimonio con el horizonte de tiempo.</small></label>` : ''}
     <label class="chk"><input type="checkbox" name="activo" value="1"${c?.activo !== false ? ' checked' : ''}> Activa</label></form>`;
-  const pie = (c ? `<button class="btn peligro" data-act="plan-borrar" data-id="${esc(c.id)}">Eliminar</button>${C.esFondo(c) && c.imputable ? `<button class="btn" data-act="plan-ver" data-id="${esc(c.id)}">Ver registro</button>` : ''}` : '')
+  const pie = (c ? `<button class="btn peligro" data-act="plan-borrar" data-id="${esc(c.id)}">Eliminar</button>${C.esFondo(c) && c.imputable ? `<button class="btn" data-act="plan-ver" data-id="${esc(c.id)}">Ver registro</button>` : ''}<button class="btn" data-act="plan-mayor" data-id="${esc(c.id)}">Ver Mayor</button>` : '')
     + '<button class="btn pri" type="submit" form="f-cta">Guardar</button>';
   hAct = hoja({ titulo: c ? 'Editar cuenta' : (imputable ? 'Nuevo concepto' : 'Nuevo rubro'), cuerpo, pie });
   if (!c) setTimeout(() => hAct.$('[name=nombre]').focus(), 250);
@@ -121,6 +121,7 @@ acciones({
   'plan-nuevo': el => { abrirCuenta({ padre: el.dataset.padre, grupo: !!el.dataset.grupo }); },
   'plan-exportar': () => descargar(`plan-de-cuentas-${stamp()}.csv`, csvPlan(S.db), 'text/csv;charset=utf-8'),
   'plan-ver': async el => { await hAct?.cerrar(); const { verMovimientos } = await import('./movimientos.js'); verMovimientos({ cuentaId: el.dataset.id }); },
+  'plan-mayor': async el => { await hAct?.cerrar(); const { verMayor } = await import('./reportes.js'); verMayor(el.dataset.id); },
   'plan-borrar': async el => {
     const id = el.dataset.id, c = porId('cuentas', id), n = usoDe('cuentas', id);
     if (n > 0) {

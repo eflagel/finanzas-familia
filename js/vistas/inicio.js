@@ -1,11 +1,13 @@
 // inicio.js — panel principal: resumen del mes, saldos, gráficos, últimos movimientos y presupuesto.
 import { S, config, guardarAjustes } from '../store.js';
 import * as C from '../calc.js';
-import { hoy, mesDe, primerDia, ultimoDia, addMeses, mesesEntre, fmtMonto, fmtMes, fmtMesLargo, esc, cmpCodigo, fmtPct } from '../util.js';
+import { hoy, mesDe, primerDia, ultimoDia, addMeses, mesesEntre, fmtMonto, fmtMes, fmtMesLargo, esc, cmpCodigo, fmtPct, difDias } from '../util.js';
 import { registrar, ir } from '../nav.js';
 import { ico, acciones, toast } from '../ui.js';
 import { torta, leyenda, barras, COL_ING, COL_GAS } from '../graficos.js';
 import { verMovimientos, filaMovimiento } from './movimientos.js';
+import { abiertos, idMov } from '../pendientes.js';
+import { filaPendiente } from './pendientes.js';
 
 const hay = () => S.db.movimientos.some(m => !m._d);
 
@@ -37,17 +39,28 @@ registrar('inicio', {
       <div class="lista mt">${rec.map(m => filaMovimiento(m, idx)).join('') || '<div class="vacio">Todavía no hay movimientos.<br><button class="btn suave mt" data-act="nuevo-mov">Registrar el primero</button></div>'}</div></div>`;
 
     const pr = C.presupuestoVsReal(doc, idx, ym, mon);
-    const pct = pr.presupuesto ? (pr.real / pr.presupuesto) * 100 : 0;
+    const proy = pr.real + pr.pendiente, pct = pr.presupuesto ? (proy / pr.presupuesto) * 100 : 0;
     const presup = pr.filas.length ? `<div class="card"><div class="row"><h3 class="grow" style="margin:0">Presupuesto de ${fmtMesLargo(ym)}</h3><button class="lnk" data-act="ir" data-v="presupuesto">Ver</button></div>
-      <div class="row mt small"><span class="grow">${fmtMonto(pr.real, mon)} de ${fmtMonto(pr.presupuesto, mon)}</span><b>${fmtPct(pct)}</b></div>
+      <div class="row mt small"><span class="grow">${fmtMonto(proy, mon)} de ${fmtMonto(pr.presupuesto, mon)}</span><b>${fmtPct(pct)}</b></div>
       <div class="barra mt"><i class="${pct > 100 ? 'mal' : pct >= 80 ? 'med' : ''}" style="width:${Math.min(100, pct)}%"></i></div>
-      ${pr.filas.filter(f => f.pct >= 80).sort((a, b) => b.pct - a.pct).slice(0, 3).map(f => `<div class="small mt ${f.pct > 100 ? 'neg' : 'muted'}">${f.pct > 100 ? 'Excedido' : 'Cerca del límite'}: ${esc(f.nombre)} (${fmtPct(f.pct)})</div>`).join('')}</div>` : '';
+      ${pr.pendiente ? `<div class="small muted mt">Incluye ${fmtMonto(pr.pendiente, mon)} pendientes de registrar.</div>` : ''}
+      ${pr.filas.filter(f => f.pctProy >= 80).sort((a, b) => b.pctProy - a.pctProy).slice(0, 3).map(f => `<div class="small mt ${f.pctProy > 100 ? 'neg' : 'muted'}">${f.pctProy > 100 ? 'Excedido' : 'Cerca del límite'}: ${esc(f.nombre)} (${fmtPct(f.pctProy)})</div>`).join('')}</div>` : '';
+
+    // Pendientes: lo vencido y lo que vence en los próximos 7 días.
+    const h = hoy(), prox = abiertos(doc).filter(p => difDias(p.fecha, h) <= 7);
+    const pend = prox.length ? `<div class="card"><div class="row"><h3 class="grow" style="margin:0">Pendientes cercanos</h3><button class="lnk" data-act="ir" data-v="pendientes">Ver todos</button></div>
+      <div class="lista mt">${prox.slice(0, 4).map(p => filaPendiente(p, idx, h)).join('')}</div>${prox.length > 4 ? `<div class="small muted mt">y ${prox.length - 4} más…</div>` : ''}</div>` : '';
+
+    // Débitos directos que la app registró sola: se avisa hasta que la persona lo vea.
+    const solos = (S.aj.avisoAuto?.ids || []).map(id => doc.movimientos.find(m => m.id === idMov(id) && !m._d)).filter(Boolean);
+    if (solos.length) banners += `<div class="aviso info">${ico('reloj', 20)}<div class="grow"><b>Se ${solos.length === 1 ? 'registró solo 1 débito directo' : `registraron solos ${solos.length} débitos directos`}:</b><br>${solos.slice(0, 4).map(m => `${esc(m.detalle || idx.cuentas.get(m.conceptoId)?.nombre || (m.tipo === 'T' ? 'Transferencia' : 'Débito'))} · ${fmtMonto(m.importe, C.monedaMov(idx, m))}`).join('<br>')}${solos.length > 4 ? `<br>y ${solos.length - 4} más` : ''}
+      <div class="row mt"><button class="btn chico" data-act="ini-auto-ok">Entendido</button><button class="btn chico suave" data-act="ir" data-v="movimientos">Ver movimientos</button></div></div></div>`;
 
     const graficos = hay() ? `<div class="grid g2d">
       <div class="card"><h3>Gastos de ${fmtMesLargo(ym)} por rubro</h3>${tot.gastos ? '<div class="graf"><canvas id="g-rubros"></canvas></div><div id="g-leyenda"></div>' : '<div class="vacio">Sin gastos este mes.</div>'}</div>
       <div class="card"><h3>Ingresos y gastos (últimos 6 meses)</h3><div class="graf"><canvas id="g-meses"></canvas></div></div></div>` : '';
 
-    return banners + kpis + `<div class="grid g2d"><div>${saldos}</div><div>${presup}${ultimos}</div></div>` + graficos;
+    return banners + kpis + pend + `<div class="grid g2d"><div>${saldos}</div><div>${presup}${ultimos}</div></div>` + graficos;
   },
   montar() {
     const doc = S.db, idx = C.indices(doc), mon = config().monedaBase || 'ARS', ym = mesDe(hoy());
@@ -69,4 +82,5 @@ acciones({
   'ini-cuenta': el => verMovimientos({ cuentaId: el.dataset.id }),
   'ini-luego-nube': () => { guardarAjustes({ noNube: Date.now() + 7 * 864e5 }); toast('Te lo recordaré en una semana'); },
   'ini-luego-inst': () => guardarAjustes({ noInstalar: Date.now() + 14 * 864e5 }),
+  'ini-auto-ok': () => guardarAjustes({ avisoAuto: null }),
 });

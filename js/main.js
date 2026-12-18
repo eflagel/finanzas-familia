@@ -6,6 +6,7 @@ import { ico, acciones, toast, $ } from './ui.js';
 import './calcui.js';
 import './vistas/inicio.js';
 import './vistas/movimientos.js';
+import './vistas/pendientes.js';
 import './vistas/reportes.js';
 import './vistas/presupuesto.js';
 import './vistas/cambio.js';
@@ -15,11 +16,12 @@ import './vistas/mas.js';
 import './vistas/ajustes.js';
 import { abrirFormMov } from './vistas/formmov.js';
 import { autoCotizaciones } from './vistas/cambio.js';
+import { iniciarVencimientos, habilitarVencimientos } from './vistas/vencimientos.js';
 import { mostrarBienvenida, ocultarBienvenida, cuandoTermine } from './vistas/bienvenida.js';
 import { elegirYo, procesarVuelta } from './vistas/conexion.js';
 
 const GRUPOS = [
-  [['inicio', 'Inicio', 'inicio'], ['movimientos', 'Movimientos', 'lista'], ['reportes', 'Reportes', 'grafico'], ['presupuesto', 'Presupuesto', 'meta']],
+  [['inicio', 'Inicio', 'inicio'], ['movimientos', 'Movimientos', 'lista'], ['pendientes', 'Pendientes', 'reloj'], ['reportes', 'Reportes', 'grafico'], ['presupuesto', 'Presupuesto', 'meta']],
   [['plan', 'Plan de cuentas', 'libro'], ['cambio', 'Tipos de cambio', 'divisa'], ['proveedores', 'Proveedores', 'tienda'], ['beneficiarios', 'Beneficiarios', 'usuario'], ['miembros', 'Miembros', 'usuarios']],
   [['ajustes', 'Ajustes', 'ajustes']],
 ];
@@ -100,10 +102,17 @@ function mostrar(inv) {
   pintarChip();
   return true;
 }
+// Primera sincronización y, cuando termina (o pasados unos segundos), la revisión de los débitos directos que vencieron:
+// así un dispositivo no registra solo lo que otro ya registró y todavía no le llegó.
+function arrancarNube() {
+  const espera = new Promise(r => setTimeout(r, 12000));
+  Promise.race([N.arrancar().catch(() => {}), espera]).then(habilitarVencimientos);
+  setTimeout(autoCotizaciones, 8000);
+}
 async function despuesDeConfigurar() {
   if (!mostrar()) return;
   if (!yo()) await elegirYo();
-  N.arrancar(); setTimeout(autoCotizaciones, 8000);
+  arrancarNube();
 }
 cuandoTermine(despuesDeConfigurar);
 
@@ -124,8 +133,9 @@ async function arrancar() {
   if (retorno) await procesarVuelta(retorno);
   if (!mostrar(inicializada() ? null : inv)) return;
   if (!yo()) await elegirYo();
-  N.arrancar(); setTimeout(autoCotizaciones, 8000);
+  arrancarNube();
   if (nuevo === 'G' || nuevo === 'I') abrirFormMov({ tipo: nuevo });
 }
+iniciarVencimientos();
 window.addEventListener('error', e => console.error('Error:', e.message));
 arrancar().catch(e => { console.error(e); document.body.insertAdjacentHTML('afterbegin', `<p style="padding:20px;font:16px system-ui;color:#991b1b">No se pudo iniciar la aplicación: ${String(e.message || e).replace(/[<>&]/g, '')}</p>`); });

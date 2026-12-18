@@ -5,6 +5,7 @@ import { hoy, mesDe, addMeses, primerDia, ultimoDia, fmtMonto, fmtDiaLargo, fmtM
 import { registrar, ir, pintar } from '../nav.js';
 import { ico, avatar, hoja, opciones, acciones, formularios, valores, descargar, toast, campo, selectorCampo } from '../ui.js';
 import { abrirFormMov, optsConceptos } from './formmov.js';
+import { conmutador } from './pendientes.js';
 import { csvMovimientos } from '../exportar.js';
 
 const base = () => ({ modo: 'mes', ym: mesDe(hoy()), desde: '', hasta: '', tipo: '', cuentaId: '', miembroId: '', conceptoId: '', rubroId: '', proveedorId: '', beneficiarioId: '', texto: '', conciliado: '' });
@@ -105,7 +106,7 @@ registrar('movimientos', {
       ? `<div class="mes-nav"><button class="icono" data-act="mv-mes" data-d="-1" aria-label="Mes anterior">${ico('izq')}</button><b>${fmtMesLargo(FM.ym)}</b><button class="icono" data-act="mv-mes" data-d="1" aria-label="Mes siguiente">${ico('der')}</button></div>`
       : `<div class="mes-nav"><b>${FM.modo === 'todo' ? 'Todo el historial' : `${FM.desde ? fmtFecha(FM.desde) : '…'} al ${FM.hasta ? fmtFecha(FM.hasta) : '…'}`}</b><button class="lnk" data-act="mv-modo-mes">Ver por mes</button></div>`;
     const pills = [['', 'Todos'], ['G', 'Gastos'], ['I', 'Ingresos'], ['T', 'Transferencias']].map(([v, t]) => `<button class="${FM.tipo === v ? 'on' : ''}" data-act="mv-tipo" data-v="${v}">${t}</button>`).join('');
-    return `${nav}<div class="pills">${pills}</div>
+    return `${conmutador('movimientos')}${nav}<div class="pills">${pills}</div>
       <div class="row mb"><label class="grow" style="position:relative"><input id="mv-q" type="search" placeholder="Buscar por detalle, proveedor, concepto…" value="${esc(FM.texto)}" style="padding-left:36px"><span style="position:absolute;left:10px;top:11px;color:var(--tx2)">${ico('buscar', 18)}</span></label>
       <button class="btn" data-act="mv-filtros" aria-label="Filtros">${ico('filtro', 18)}</button><button class="btn" data-act="mv-exportar" aria-label="Exportar a Excel" title="Exportar a Excel (CSV)">${ico('descarga', 18)}</button></div>
       <div class="row wrap mb" style="gap:6px">${chipsActivos(idx)}</div><div id="mv-lista">${lista()}</div>`;

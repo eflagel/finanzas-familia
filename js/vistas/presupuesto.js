@@ -16,16 +16,25 @@ registrar('presupuesto', {
   titulo: 'Presupuesto', tab: 'mas',
   render() {
     const idx = C.indices(S.db), m = mon(), r = C.presupuestoVsReal(S.db, idx, ym, m), monedas = monedasEnUso();
-    const pct = r.presupuesto ? (r.real / r.presupuesto) * 100 : 0;
-    const filas = r.filas.map(f => `<button class="fila" data-act="pre-editar" data-id="${esc(f.id)}"><span class="grow"><div class="row"><span class="tit grow">${esc(f.nombre)}</span><span class="small num ${f.dif < 0 ? 'neg' : 'muted'}">${fmtMonto(f.real, m)} / ${fmtMonto(f.presupuesto, m)}</span></div>
-      <div class="barra mt"><i class="${clase(f.pct)}" style="width:${Math.min(100, f.pct)}%"></i></div>
-      <div class="small muted">${f.dif >= 0 ? `Quedan ${fmtMonto(f.dif, m)}` : `Excedido en ${fmtMonto(-f.dif, m)}`} · ${fmtPct(f.pct)}</div></span></button>`).join('');
+    // «Pendiente» = cuotas programadas del mes que todavía no se registraron: ya comprometen el presupuesto aunque no hayan salido de la cuenta.
+    const proy = r.real + r.pendiente, pct = r.presupuesto ? (proy / r.presupuesto) * 100 : 0, pctR = r.presupuesto ? (r.real / r.presupuesto) * 100 : 0;
+    const barra = (real, pend, cl) => {
+      const a = Math.min(100, real), b = Math.max(0, Math.min(100 - a, pend));
+      return `<div class="barra mt${b > 0 ? ' dos' : ''}"><i class="${cl}" style="width:${a}%"></i>${b > 0 ? `<i class="pend ${cl}" style="width:${b}%"></i>` : ''}</div>`;
+    };
+    const filas = r.filas.map(f => `<button class="fila" data-act="pre-editar" data-id="${esc(f.id)}"><span class="grow"><div class="row"><span class="tit grow">${esc(f.nombre)}</span><span class="small num ${f.difProy < 0 ? 'neg' : 'muted'}">${fmtMonto(f.proyectado, m)} / ${fmtMonto(f.presupuesto, m)}</span></div>
+      ${barra(f.pct, f.pctProy - f.pct, clase(f.pctProy))}
+      <div class="small muted">${f.pendiente ? `Registrado ${fmtMonto(f.real, m)} + pendiente ${fmtMonto(f.pendiente, m)} · ` : ''}${f.difProy >= 0 ? `Quedan ${fmtMonto(f.difProy, m)}` : `Excedido en ${fmtMonto(-f.difProy, m)}`} · ${fmtPct(f.pctProy)}</div></span></button>`).join('');
+    const sinP = r.sinPresupuesto || r.sinPresupuestoPend;
     return `<div class="mes-nav"><button class="icono" data-act="pre-mes" data-d="-1">${ico('izq')}</button><b>${fmtMesLargo(ym)}</b><button class="icono" data-act="pre-mes" data-d="1">${ico('der')}</button></div>
     ${monedas.length > 1 ? `<div class="pills">${monedas.map(x => `<button class="${x === m ? 'on' : ''}" data-act="pre-moneda" data-v="${x}">${x}</button>`).join('')}</div>` : ''}
-    <div class="card"><div class="row"><b class="grow">Presupuesto del mes</b><span class="num">${fmtMonto(r.real, m)} de ${fmtMonto(r.presupuesto, m)}</span></div>
-      <div class="barra mt"><i class="${clase(pct)}" style="width:${Math.min(100, pct)}%"></i></div>
-      ${r.sinPresupuesto ? `<p class="small muted" style="margin-bottom:0">Gastos sin presupuesto asignado: ${fmtMonto(r.sinPresupuesto, m)}</p>` : ''}</div>
-    <div class="row mb"><span class="muted small grow">Define cuánto planeas gastar por mes en cada concepto; se compara con lo registrado.</span><button class="btn pri" data-act="pre-nuevo">${ico('plus', 16)} Agregar</button></div>
+    <div class="card"><div class="row"><b class="grow">Presupuesto del mes</b><span class="num">${fmtMonto(proy, m)} de ${fmtMonto(r.presupuesto, m)}</span></div>
+      ${barra(pctR, pct - pctR, clase(pct))}
+      ${r.pendiente ? `<p class="small muted" style="margin:8px 0 0">Registrado ${fmtMonto(r.real, m)} + pendiente ${fmtMonto(r.pendiente, m)} (cuotas programadas que todavía no registraste).</p>` : ''}
+      ${sinP ? `<p class="small muted" style="margin:8px 0 0">Gastos sin presupuesto asignado: ${fmtMonto(r.sinPresupuesto, m)}${r.sinPresupuestoPend ? ` + pendiente ${fmtMonto(r.sinPresupuestoPend, m)}` : ''}</p>` : ''}
+      ${r.ingresosPend ? `<p class="small muted" style="margin:8px 0 0">Ingresos pendientes del mes: <span class="ing num">${fmtMonto(r.ingresosPend, m)}</span></p>` : ''}
+      ${r.totalPend || r.ingresosPend ? `<div class="mt"><button class="lnk" data-act="cm-ir" data-v="pendientes">Ver los pendientes</button></div>` : ''}</div>
+    <div class="row mb"><span class="muted small grow">Define cuánto planeas gastar por mes en cada concepto; se compara con lo registrado y con lo pendiente.</span><button class="btn pri" data-act="pre-nuevo">${ico('plus', 16)} Agregar</button></div>
     <div class="card lista" style="padding:4px 10px">${filas || '<div class="vacio">Aún no hay presupuestos. Agrega un concepto con su monto mensual.</div>'}</div>`;
   },
 });

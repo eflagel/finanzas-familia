@@ -9,6 +9,7 @@ import { esc, MONEDAS, fmtFecha, fmtMonto, stamp, simbolo } from '../util.js';
 import { conectar, abrirInvitar } from './conexion.js';
 import { seccionRespaldos, hace } from './respaldos.js';
 import { csvMovimientos } from '../exportar.js';
+import { abiertos } from '../pendientes.js';
 
 const UA = navigator.userAgent;
 const iOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -123,7 +124,7 @@ function seccionInstalar() {
 function seccionDatos() {
   const e = estadisticas(S.db), borrados = S.db.movimientos.filter(m => m._d).length;
   const fila = (t, n) => `<div class="kv"><span>${t}</span><span>${n}</span></div>`;
-  return `<div class="card"><h3>Datos</h3>${fila('Movimientos', e.movimientos)}${fila('Cuentas del plan', e.cuentas)}${fila('Proveedores', e.proveedores)}${fila('Beneficiarios', e.beneficiarios)}${fila('Miembros', e.miembros)}
+  return `<div class="card"><h3>Datos</h3>${fila('Movimientos', e.movimientos)}${fila('Pendientes de registrar', abiertos(S.db).length)}${fila('Cuentas del plan', e.cuentas)}${fila('Proveedores', e.proveedores)}${fila('Beneficiarios', e.beneficiarios)}${fila('Miembros', e.miembros)}
     <div class="row wrap mt"><button class="btn" data-act="aj-csv">${ico('descarga', 16)} Exportar movimientos (Excel)</button>
     <button class="btn" data-act="aj-papelera" ${borrados ? '' : 'disabled'}>${ico('trash', 16)} Papelera (${borrados})</button></div></div>`;
 }

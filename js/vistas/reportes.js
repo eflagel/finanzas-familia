@@ -2,14 +2,15 @@
 import { S, config, monedasEnUso, vivos } from '../store.js';
 import * as C from '../calc.js';
 import { hoy, mesDe, primerDia, ultimoDia, addMeses, mesesEntre, fmtMonto, fmtNum, fmtMes, fmtPct, fmtMesLargo, fmtFecha, fmtTasa, esc, csv, stamp, cmpCodigo, r2 } from '../util.js';
-import { registrar, pintar } from '../nav.js';
+import { registrar, pintar, ir } from '../nav.js';
 import { ico, acciones, cambios, descargar, toast, opciones, avatar, colorMiembro } from '../ui.js';
 import { torta, leyenda, barras, lineas, COL_ING, COL_GAS, COL_NETO } from '../graficos.js';
 import { verMovimientos } from './movimientos.js';
 import { abrirCotizacion, autoCotizaciones } from './cambio.js';
+import { repMayor, elegirCuentas } from './mayor.js';
 
 const RP = { rep: 'variable', periodo: 'mes', desde: '', hasta: '', moneda: '', miembroId: '', cuentaId: '', medida: 'G', dim: 'rubro', fechaPat: '', duenoPat: '' };
-const REPS = [['variable', 'Por variable'], ['mensual', 'Mes a mes'], ['cuadro', 'Concepto × mes'], ['saldos', 'Saldos'], ['patrimonio', 'Patrimonio']];
+const REPS = [['variable', 'Por variable'], ['mensual', 'Mes a mes'], ['cuadro', 'Concepto × mes'], ['saldos', 'Saldos'], ['patrimonio', 'Patrimonio'], ['mayor', 'Mayor']];
 const PERIODOS = [['mes', 'Este mes'], ['mes-ant', 'Mes anterior'], ['3m', 'Últimos 3 meses'], ['6m', 'Últimos 6 meses'], ['12m', 'Últimos 12 meses'], ['anio', 'Este año'], ['anio-ant', 'Año anterior'], ['todo', 'Todo el historial'], ['rango', 'Personalizado…']];
 const DIMS = [['rubro', 'Rubro'], ['concepto', 'Concepto'], ['miembro', 'Miembro de la familia'], ['proveedor', 'Proveedor'], ['beneficiario', 'Beneficiario'], ['cuenta', 'Cuenta de fondos'], ['mes', 'Mes'], ['dia', 'Día de la semana']];
 const TORTA = ['rubro', 'miembro', 'cuenta'];
@@ -46,6 +47,17 @@ registrar('reportes', {
       const pills = REPS.map(([v, t]) => `<button class="${RP.rep === v ? 'on' : ''}" data-act="rp-tipo" data-v="${v}">${t}</button>`).join('');
       try { return `<div class="pills">${pills}</div>` + repPatrimonio(idx); } catch (e) { console.error(e); return `<div class="pills">${pills}</div><div class="aviso err">No se pudo generar el reporte.</div>`; }
     }
+    if (RP.rep === 'mayor') {
+      const [desde, hasta] = rango();
+      const pills = REPS.map(([v, t]) => `<button class="${RP.rep === v ? 'on' : ''}" data-act="rp-tipo" data-v="${v}">${t}</button>`).join('');
+      // Desde y Hasta siempre a la vista: si se cambia una fecha, el período pasa a ser personalizado.
+      const fechas = `<div class="filtros">${sel('periodo', PERIODOS, RP.periodo)}
+        <label class="campo" style="margin-bottom:0"><span>Desde</span><input type="date" data-chg="rp-mayor-f" data-k="desde" value="${esc(desde)}"></label>
+        <label class="campo" style="margin-bottom:0"><span>Hasta</span><input type="date" data-chg="rp-mayor-f" data-k="hasta" value="${esc(hasta)}"></label></div>`;
+      ult = null;
+      try { const r = repMayor(idx, desde, hasta); ult = r.filas ? { filas: r.filas } : null; return `<div class="pills">${pills}</div>${fechas}${r.html}`; }
+      catch (e) { console.error(e); return `<div class="pills">${pills}</div>${fechas}<div class="aviso err">No se pudo generar el reporte.</div>`; }
+    }
     if (!RP.moneda || !monedas.includes(RP.moneda)) RP.moneda = config().monedaBase || monedas[0];
     const [desde, hasta] = rango();
     const movs = C.filtrarMov(doc, idx, { desde, hasta, miembroId: RP.rep === 'saldos' ? '' : RP.miembroId, cuentaId: RP.cuentaId });
@@ -67,6 +79,9 @@ registrar('reportes', {
   },
   montar() { ult?.montar?.(); if (RP.rep === 'patrimonio') autoCotizaciones(); },
 });
+
+// Desde el plan de cuentas: abre el Mayor de esa cuenta.
+export function verMayor(cuentaId) { RP.rep = 'mayor'; elegirCuentas([cuentaId]); ir('reportes'); }
 
 const exportar = () => `<button class="btn chico" data-act="rp-exportar">${ico('descarga', 14)} Exportar a Excel</button>`;
 const vacio = '<div class="card vacio">No hay datos para mostrar con estos filtros.</div>';
@@ -251,9 +266,12 @@ function repPatrimonio(idx) {
     ${comp.length > 1 ? `<div class="card"><h3>Activos por moneda (valuados en ${esc(b)})</h3><div class="graf"><canvas id="g-pat"></canvas></div><div id="g-pat-leg"></div></div>` : ''}`;
 }
 
-cambios({ 'rp-f': el => { RP[el.dataset.k] = el.value; if (el.dataset.k === 'periodo' && el.value !== 'rango') { RP.desde = ''; RP.hasta = ''; } pintar(); } });
+cambios({
+  'rp-f': el => { RP[el.dataset.k] = el.value; if (el.dataset.k === 'periodo' && el.value !== 'rango') { RP.desde = ''; RP.hasta = ''; } pintar(); },
+  'rp-mayor-f': el => { const [d, h] = rango(); RP.periodo = 'rango'; RP.desde = el.dataset.k === 'desde' ? el.value : d; RP.hasta = el.dataset.k === 'hasta' ? el.value : h; pintar(); },
+});
 acciones({
-  'rp-tipo': el => { RP.rep = el.dataset.v; if (RP.rep !== 'variable' && (RP.periodo === 'mes' || RP.periodo === 'mes-ant')) RP.periodo = '6m'; pintar(); },
+  'rp-tipo': el => { RP.rep = el.dataset.v; if (!['variable', 'mayor'].includes(RP.rep) && (RP.periodo === 'mes' || RP.periodo === 'mes-ant')) RP.periodo = '6m'; pintar(); },
   'rp-exportar': () => { if (!ult?.filas) return toast('No hay datos para exportar', 'err'); descargar(`reporte-${RP.rep}-${stamp()}.csv`, csv(ult.filas), 'text/csv;charset=utf-8'); },
   'rp-mes': el => verMovimientos({ desde: primerDia(el.dataset.mes), hasta: ultimoDia(el.dataset.mes), miembroId: RP.miembroId, cuentaId: RP.cuentaId }),
   'rp-miembro': el => { const [desde, hasta] = rango(); verMovimientos({ desde, hasta, miembroId: el.dataset.id, cuentaId: RP.cuentaId }); },

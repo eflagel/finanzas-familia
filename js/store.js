@@ -4,6 +4,7 @@ import { docVacio, normalizar, TABLAS, GRUPO_ID, grupoFamiliar } from './merge.j
 import { planInicial } from './seed.js';
 import { uid, ahora, norm, cmpCodigo, r2 } from './util.js';
 import { idCotizacion } from './cotizaciones.js';
+import { idMov, abiertos, datosMovimiento } from './pendientes.js';
 
 export const S = { db: null, aj: {}, version: 0, vDatos: 0 };
 const oyentes = new Set();
@@ -135,6 +136,48 @@ export function importarCotizaciones(plan) {
   }
   if (plan.nuevas.length || plan.cambiadas.length) tocar();
 }
+// ---------- Pendientes (cuotas programadas) ----------
+// No son movimientos: no tocan ningún saldo. Cada cambio (una cuota o toda una serie) es un solo guardado.
+export function altaPendientes(filas) {
+  const t = ahora();
+  for (const f of filas) S.db.pendientes.push({ ...f, _c: t, _u: t, _by: quien() });
+  if (filas.length) tocar();
+  return filas.length;
+}
+function cambiarPendientes(ids, fn) {
+  const lista = new Set(ids), t = ahora(); let n = 0;
+  for (const r of S.db.pendientes) if (lista.has(r.id)) { fn(r); r._u = t; r._by = quien(); n++; }
+  if (n) tocar();
+  return n;
+}
+export const modificarPendientes = (ids, cambios) => cambiarPendientes(ids, r => Object.assign(r, cambios));
+export const bajaPendientes = ids => cambiarPendientes(ids, r => { r._d = 1; });
+export const recuperarPendientes = ids => cambiarPendientes(ids, r => { delete r._d; });
+// Registrar una cuota = crear su movimiento con un id fijo ('r:' + id de la cuota), o revivir el que se había eliminado.
+// Con ese id, dos dispositivos que la registran a la vez terminan con un solo movimiento.
+export function registrarPendiente(pid, datos) {
+  const id = idMov(pid), t = ahora();
+  let r = S.db.movimientos.find(x => x.id === id);
+  if (r) { Object.assign(r, datos, { _u: t, _by: quien() }); delete r._d; }
+  else { r = { id, ...datos, _c: t, _u: t, _by: quien() }; S.db.movimientos.push(r); }
+  tocar(); return r;
+}
+export const yaRegistrada = pid => S.db.movimientos.some(m => m.id === idMov(pid) && !m._d);
+// Registra varias cuotas tal como están programadas (con la fecha de cada una), en un solo guardado: es lo que hacen
+// «Confirmar» en el aviso de débitos y el registro automático. Con auto, deja marcado que ya se hizo solo.
+export function registrarCuotas(lista, { auto = false } = {}) {
+  const t = ahora(); let n = 0;
+  for (const p of lista) {
+    const q = S.db.pendientes.find(x => x.id === p.id); if (!q || q._d) continue;
+    const id = idMov(q.id), datos = datosMovimiento(q), m = S.db.movimientos.find(x => x.id === id);
+    if (!m) { S.db.movimientos.push({ id, ...datos, _c: t, _u: t, _by: quien() }); n++; }
+    else if (m._d) { Object.assign(m, datos, { _u: t, _by: quien() }); delete m._d; n++; }
+    if (auto) { q.autoHecho = true; q._u = t; q._by = quien(); }
+  }
+  if (n || auto) tocar();
+  return n;
+}
+
 // Aplica un documento resultante de sincronizar/restaurar (no marca "pendiente").
 // origen 'sync' = viene de la nube (no dispara otra sincronización); 'datos' = cambio local (sí la dispara).
 export function aplicarDoc(doc, { sucio, origen = 'sync' } = {}) {
@@ -156,13 +199,14 @@ export function colorLibre() {
 }
 
 export function usoDe(tabla, id) {
-  const m = S.db.movimientos.filter(x => !x._d);
+  const m = S.db.movimientos.filter(x => !x._d), pe = abiertos(S.db);                // las cuotas programadas también cuentan
   switch (tabla) {
     case 'cuentas': return m.filter(x => x.cuentaId === id || x.destinoId === id || x.conceptoId === id).length
+      + pe.filter(x => x.cuentaId === id || x.destinoId === id || x.conceptoId === id).length
       + S.db.presupuestos.filter(p => !p._d && p.conceptoId === id).length + S.db.cuentas.filter(c => !c._d && c.padre === id).length;
-    case 'proveedores': return m.filter(x => x.proveedorId === id).length;
-    case 'beneficiarios': return m.filter(x => x.beneficiarioId === id).length;
-    case 'miembros': return m.filter(x => x.miembroId === id).length + S.db.cuentas.filter(c => !c._d && c.miembroId === id).length;
+    case 'proveedores': return m.filter(x => x.proveedorId === id).length + pe.filter(x => x.proveedorId === id).length;
+    case 'beneficiarios': return m.filter(x => x.beneficiarioId === id).length + pe.filter(x => x.beneficiarioId === id).length;
+    case 'miembros': return m.filter(x => x.miembroId === id).length + pe.filter(x => x.miembroId === id).length + S.db.cuentas.filter(c => !c._d && c.miembroId === id).length;
     default: return 0;
   }
 }
