@@ -1,6 +1,7 @@
 // calc.js — cálculos puros: saldos, filtros, agrupaciones y tablas para reportes.
-import { cmpCodigo, norm, r2, ultimoDia, diaSemana, fmtMes, DIAS, difDias } from './util.js';
+import { cmpCodigo, norm, r2, ultimoDia, diaSemana, fmtMes, DIAS, difDias, fmtMonto } from './util.js';
 import { GRUPO_ID, NOMBRE_GRUPO } from './merge.js';
+import { abiertos } from './pendientes.js';
 
 export { GRUPO_ID };
 export const vivos = a => (a || []).filter(r => !r._d);
@@ -61,6 +62,24 @@ export function saldos(doc, idx, hasta = '9999-12-31') {
   }
   for (const [k, v] of s) s.set(k, r2(v));
   return s;
+}
+
+// Lo que se debe hoy en una cuenta de tarjetas y deudas (su saldo, negativo, pasado a positivo); null si la cuenta no es de ese tipo.
+// Sirve para pagar el total de una tarjeta aunque el importe cambie cada mes.
+export function deudaDe(doc, idx, cuentaId, hasta = '9999-12-31') {
+  const c = idx.cuentas.get(cuentaId);
+  if (!c || c.tipo !== 'P') return null;
+  const s = saldos(doc, idx, hasta).get(cuentaId) ?? 0;
+  return s < 0 ? r2(-s) : 0;
+}
+// Texto de ayuda para una transferencia pendiente hacia una tarjeta o deuda (vacío si no corresponde).
+export function pistaDeuda(doc, idx, p, hasta = '9999-12-31') {
+  if (!p || p.tipo !== 'T') return '';
+  const d = deudaDe(doc, idx, p.destinoId, hasta); if (d === null) return '';
+  const c = idx.cuentas.get(p.destinoId), pago = p.importeDestino ?? p.importe;
+  if (d === 0) return `«${c.nombre}» no tiene deuda hoy.`;
+  return d === pago ? `Coincide con lo que se debe hoy en «${c.nombre}» (${fmtMonto(d, c.moneda)}).`
+    : `Hoy se debe ${fmtMonto(d, c.moneda)} en «${c.nombre}». Si vas a pagar otro importe, corrígelo.`;
 }
 
 export function textoMov(idx, m) {
@@ -210,23 +229,51 @@ export function evolucionSaldos(doc, idx, meses) {
   return meses.map(ym => ({ mes: ym, saldos: saldos(doc, idx, ultimoDia(ym)) }));
 }
 
+// Presupuesto del mes frente a lo real y a lo pendiente.
+//  · real: gastos ya registrados en el mes (es lo único que cuentan los saldos y los demás reportes).
+//  · pendiente: cuotas programadas del mes que todavía no se registraron. No son gastos hechos, pero ya comprometen el
+//    presupuesto. Una cuota registrada deja de ser pendiente y pasa a ser un gasto real: nunca se cuenta dos veces.
+// dif y pct comparan solo lo real; difProy y pctProy suman también lo pendiente. Las cuotas de ingreso se suman aparte
+// (ingresosPend) y las transferencias no entran: mover plata entre cuentas propias no es gastar.
 export function presupuestoVsReal(doc, idx, ym, moneda) {
-  const real = new Map(); let totalReal = 0;
+  const real = new Map(), pend = new Map(); let totalReal = 0, totalPend = 0, ingresosPend = 0;
   for (const m of doc.movimientos) {
     if (m._d || m.tipo !== 'G' || m.fecha.slice(0, 7) !== ym) continue;
     if (moneda && monedaMov(idx, m) !== moneda) continue;
     real.set(m.conceptoId, (real.get(m.conceptoId) || 0) + m.importe); totalReal += m.importe;
   }
-  const filas = []; let totPres = 0, realPres = 0;
+  for (const q of abiertos(doc)) {
+    if (q.fecha.slice(0, 7) !== ym || (moneda && monedaMov(idx, q) !== moneda)) continue;
+    if (q.tipo === 'G') { pend.set(q.conceptoId, (pend.get(q.conceptoId) || 0) + q.importe); totalPend += q.importe; }
+    else if (q.tipo === 'I') ingresosPend += q.importe;
+  }
+  const filas = []; let totPres = 0, realPres = 0, pendPres = 0;
   for (const p of doc.presupuestos) {
     if (p._d || (p.moneda || 'ARS') !== moneda) continue;
     const c = idx.cuentas.get(p.conceptoId); if (!c || c._d) continue;
-    const r = r2(real.get(p.conceptoId) || 0);
-    filas.push({ id: p.conceptoId, codigo: c.codigo, nombre: c.nombre, presupuesto: p.importe, real: r, dif: r2(p.importe - r), pct: p.importe ? (r / p.importe) * 100 : 0 });
-    totPres += p.importe; realPres += r;
+    const r = r2(real.get(p.conceptoId) || 0), q = r2(pend.get(p.conceptoId) || 0);
+    filas.push({
+      id: p.conceptoId, codigo: c.codigo, nombre: c.nombre, presupuesto: p.importe, real: r, dif: r2(p.importe - r), pct: p.importe ? (r / p.importe) * 100 : 0,
+      pendiente: q, proyectado: r2(r + q), difProy: r2(p.importe - r - q), pctProy: p.importe ? ((r + q) / p.importe) * 100 : 0,
+    });
+    totPres += p.importe; realPres += r; pendPres += q;
   }
   filas.sort((a, b) => cmpCodigo(a.codigo, b.codigo));
-  return { filas, presupuesto: r2(totPres), real: r2(realPres), sinPresupuesto: r2(totalReal - realPres), totalReal: r2(totalReal) };
+  return {
+    filas, presupuesto: r2(totPres), real: r2(realPres), pendiente: r2(pendPres),
+    sinPresupuesto: r2(totalReal - realPres), sinPresupuestoPend: r2(totalPend - pendPres),
+    totalReal: r2(totalReal), totalPend: r2(totalPend), ingresosPend: r2(ingresosPend),
+  };
+}
+
+// Gastos, ingresos y transferencias de una lista de cuotas, por moneda de la cuenta: { ARS: { G, I, T }, USD: {…} }.
+export function totalesPendientes(idx, lista) {
+  const out = {};
+  for (const p of lista) {
+    const o = (out[monedaMov(idx, p)] ||= { G: 0, I: 0, T: 0 });
+    o[p.tipo] = r2((o[p.tipo] || 0) + p.importe);
+  }
+  return out;
 }
 
 // ---------- Cotizaciones y patrimonio ----------

@@ -88,8 +88,9 @@ hr{border:0;border-top:1px solid var(--brd);margin:26px 0} a{color:var(--pri)}
 <li><strong>Movimientos:</strong> lista por fecha con búsqueda y filtros; toca uno para editarlo o eliminarlo (los eliminados van a la <strong>Papelera</strong>, en Ajustes, y se pueden recuperar).</li>
 <li><strong>Más → Plan de cuentas:</strong> árbol de rubros y conceptos de fondos (efectivo, bancos, billeteras, tarjetas y deudas), ingresos y gastos. Puedes agregar, renombrar y desactivar. Cada cuenta puede tener un <strong>miembro dueño</strong> y, si es de fondos, un <strong>plazo</strong> (corto o largo): ver <em>Dueños y plazos</em>.</li>
 <li><strong>Más → Proveedores / Beneficiarios / Miembros:</strong> los maestros que se usan al cargar movimientos. En <em>Beneficiarios</em> una nota ⓘ explica cómo cargar deudores y acreedores (ver <em>Beneficiarios: destinatarios, deudores y acreedores</em>). En <em>Miembros</em> figura siempre el <strong>Grupo Familiar</strong>, que representa a toda la familia.</li>
-<li><strong>Reportes:</strong> <em>Por variable</em> (rubro, concepto, proveedor, beneficiario, miembro o cuenta, con gráfico y detalle), <em>Mes a mes</em>, <em>Concepto × mes</em>, <em>Saldos</em> y <em>Patrimonio</em> (todas tus cuentas valuadas en pesos, con subtotales por plazo, liquidez y solvencia). Todos se pueden filtrar por miembro, y <em>Mes a mes</em> y <em>Patrimonio</em> muestran además cómo se reparte entre los miembros. Cada uno se exporta a Excel.</li>
-<li><strong>Presupuesto:</strong> monto mensual por concepto, comparado con lo realmente gastado.</li>
+<li><strong>Reportes:</strong> <em>Por variable</em> (rubro, concepto, proveedor, beneficiario, miembro o cuenta, con gráfico y detalle), <em>Mes a mes</em>, <em>Concepto × mes</em>, <em>Saldos</em>, <em>Patrimonio</em> (todas tus cuentas valuadas en pesos, con subtotales por plazo, liquidez y solvencia) y <em>Mayor</em> (el detalle de las cuentas que elijas, movimiento por movimiento, con saldo inicial, debe, haber y saldo final: ver <em>El Mayor de cuentas</em>). Todos, salvo el <em>Mayor</em>, se pueden filtrar por miembro, y <em>Mes a mes</em> y <em>Patrimonio</em> muestran además cómo se reparte entre los miembros. Cada uno se exporta a Excel.</li>
+<li><strong>Pendientes</strong> (el selector <strong>Registrados | Pendientes</strong>, arriba de <em>Movimientos</em>, y también <em>Más → Pendientes</em>): cuotas y débitos programados que todavía no se registraron. No tocan ningún saldo hasta que los registras: ver <em>Cuotas y movimientos pendientes</em>.</li>
+<li><strong>Presupuesto:</strong> monto mensual por concepto, comparado con lo realmente gastado <strong>más lo que tienes pendiente de registrar</strong> en ese mes.</li>
 <li><strong>Más → Tipos de cambio:</strong> la cotización de cada moneda por fecha, cargada a mano o traída de Google Finanzas (ver la sección siguiente).</li>
 <li>Varias monedas (por ejemplo ARS y USD): en los saldos y reportes cada una se muestra por separado, sin conversión. Para verlas todas en pesos usa <strong>Reportes → Patrimonio</strong>.</li>
 </ul>
@@ -178,10 +179,137 @@ hr{border:0;border-top:1px solid var(--brd);margin:26px 0} a{color:var(--pri)}
 <li><strong>Cuántas cotizaciones se guardan.</strong> Con 400 días de historial, la primera vez entran unas 400 por moneda; después, una nueva por día. Si prefieres menos, baja el número de <strong>B2</strong>.</li>
 <li><strong>Si no se puede leer el enlace</strong> (sin conexión, o el navegador lo bloquea), la app lo avisa y no pierde nada. En la misma pantalla hay una alternativa, <strong>Importar a mano</strong>: pega el contenido de la pestaña <code>Cotizaciones</code> o elige un archivo <code>.csv</code> (con esa pestaña abierta: <em>Archivo → Descargar → Valores separados por comas</em>).</li>
 </ul>
+<h2 id="cuotas-y-movimientos-pendientes">Cuotas y movimientos pendientes</h2>
+<p>Para lo que se repite o ya sabes que va a pasar (el alquiler, un seguro, un sueldo, el pago de una tarjeta) puedes <strong>programar movimientos en cuotas</strong>. Quedan en la lista de <strong>Pendientes</strong>, ordenados de la fecha más cercana a la más lejana, y <strong>no modifican ningún saldo</strong>. Cuando llega el momento, tú los <strong>registras</strong>, y recién ahí afectan la cuenta. En cambio, el <strong>Presupuesto</strong> sí los cuenta, para que veas cuánto tienes comprometido.</p>
+<h3 id="programar-las-cuotas">Programar las cuotas</h3>
+<ol>
+<li>Toca <strong>+</strong> (o <strong>Programar cuotas</strong>, dentro de Pendientes) y completa el movimiento como siempre: tipo (gasto, ingreso o transferencia), importe, cuenta, concepto y lo demás.</li>
+<li>Marca <strong>En cuotas (renta)</strong> (el símbolo <strong>ⓘ</strong> explica lo mismo). Se agregan estos datos:</li>
+<li><strong>Fecha de la primera cuota:</strong> puede ser futura (o ya pasada: esa cuota queda como vencida).</li>
+<li><strong>Cantidad de cuotas:</strong> un número entero, desde 1 (una sola) hasta 500 por vez.</li>
+<li><strong>Se repite:</strong> diaria, semanal, <strong>quincenal</strong> (cada 15 días), mensual, bimestral, trimestral, cuatrimestral, semestral o anual.</li>
+<li><strong>Fecha de cada cuota</strong> (solo en las frecuencias por meses): la regla para elegir el día (tabla siguiente).</li>
+<li><strong>El importe de arriba es:</strong> <em>el de cada cuota</em>, o <em>el total a repartir</em>; con el total, la app lo divide en partes iguales sin perder centavos (lo que sobra se suma a las últimas cuotas).</li>
+<li>Debajo aparece una <strong>vista previa</strong> (cuántas cuotas, desde y hasta cuándo, cada importe y el total). Toca <strong>Programar cuotas</strong>.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Regla (frecuencias por meses)</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>El mismo día</strong></td>
+<td>El mismo número de día todos los meses. Si un mes no lo tiene (el 31 en abril, el 29 en febrero), usa el último día de ese mes, y el mes siguiente vuelve al número original.</td>
+</tr>
+<tr>
+<td><strong>El último día del mes</strong></td>
+<td>31, 30, 28 o 29, según el mes.</td>
+</tr>
+<tr>
+<td><strong>El primer / el último día hábil</strong></td>
+<td>De lunes a viernes. <strong>La app no conoce los feriados.</strong></td>
+</tr>
+<tr>
+<td><strong>El primer, segundo, tercer, cuarto o último</strong> <em>lunes, martes… domingo</em></td>
+<td>Por ejemplo, «el primer lunes del mes».</td>
+</tr>
+</tbody>
+</table>
+<p>La <strong>primera cuota</strong> es la primera fecha que cumple la regla a partir de la fecha de inicio que elegiste: si empiezas el 20 de diciembre con «el primer lunes del mes», la primera cuota cae en el primer lunes de enero.</p>
+<h3 id="registrar-editar-y-eliminar">Registrar, editar y eliminar</h3>
+<ul>
+<li><strong>Registrar:</strong> toca la cuota y luego <strong>Registrar</strong>. Se abre el formulario con los datos cargados, para que corrijas lo que haga falta (por ejemplo, el importe real). La fecha que propone es la programada si ya llegó, o la de hoy si todavía es futura. Al guardar se crea el movimiento y la cuota sale de Pendientes.</li>
+<li><strong>El estado se deduce del movimiento:</strong> si eliminas el movimiento registrado, la cuota <strong>vuelve a Pendientes</strong>; si eliminas la cuota después de registrarla, el movimiento queda como está.</li>
+<li><strong>Editar:</strong> cambia solo esa cuota, o marca <strong>Aplicar estos cambios (menos la fecha) también a las cuotas siguientes</strong>.</li>
+<li><strong>Eliminar:</strong> esa cuota, o <strong>esa y las siguientes</strong> (las ya registradas no se tocan). Durante unos segundos queda un botón <strong>Deshacer</strong>.</li>
+<li><strong>Filtros y Excel:</strong> en Pendientes puedes filtrar por tipo y por plazo (vencidos, 30 días, 3 meses) y exportar la lista a Excel (CSV).</li>
+</ul>
+<h3 id="el-presupuesto-con-lo-pendiente">El Presupuesto con lo pendiente</h3>
+<p>En <strong>Presupuesto</strong>, cada concepto muestra <em>registrado + pendiente</em> del mes y cuánto queda, y la barra tiene un tramo <strong>rayado</strong> para lo pendiente. Los <strong>ingresos pendientes</strong> se muestran aparte, y las <strong>transferencias</strong> pendientes no se cuentan (no son un gasto). Funciona también para meses futuros: es la manera de ver cuánto está ya comprometido antes de que llegue el mes.</p>
+<h3 id="debito-directo">Débito directo</h3>
+<p>Es para lo que cobra solo el banco o la tarjeta: un seguro que se carga cada mes en una tarjeta de crédito (un gasto), o el <strong>pago total de la tarjeta</strong> a su vencimiento, que se descuenta de una cuenta del banco (una transferencia del banco a la tarjeta). Al programar las cuotas, marca <strong>Débito directo</strong>:</p>
+<ul>
+<li><strong>Solo con esa casilla</strong>, el día del vencimiento la app <strong>te avisa</strong>. Aparece <em>Débitos para confirmar</em> con cada cuota y tres botones: <strong>Confirmar</strong> (se registra con la fecha del vencimiento), <strong>Editar</strong> (para corregir el importe antes de registrar) y <strong>Omitir</strong> (esa cuota no se registra). Abajo hay <strong>Confirmar todos</strong> y <strong>Más tarde</strong>; <em>Más tarde</em> (o cerrar el aviso) lo deja para el día siguiente, y mientras tanto las cuotas siguen en Pendientes como vencidas.</li>
+<li><strong>Si además marcas «Registrarlo automáticamente al vencer»</strong>, la app lo registra sola, con la fecha programada, y te avisa en <strong>Inicio</strong> («Se registró solo…», con el botón <em>Entendido</em>). Si después eliminas ese movimiento, no vuelve a registrarse solo (la cuota queda en Pendientes).</li>
+<li><strong>Si el importe cambia cada mes</strong>, como en el pago total de una tarjeta, conviene <strong>no</strong> marcar el registro automático: al llegar el aviso, usa <strong>Editar</strong>, escribe el importe del resumen y registra.</li>
+</ul>
+<p><strong>Un límite importante.</strong> Esta app no tiene un servidor propio, así que <strong>no puede avisarte ni registrar nada mientras está cerrada</strong>. El aviso y el registro automático ocurren <strong>cuando abres la app o vuelves a ella</strong> (y a medianoche, si la dejas abierta). Si pasan varios días sin abrirla, al abrirla se registran todas las cuotas automáticas que vencieron, cada una con la fecha que le correspondía, y las que piden confirmación aparecen juntas en el aviso.</p>
+<p><strong>Con varios dispositivos.</strong> Al abrir la app, primero se sincroniza con OneDrive (si hay conexión) y recién después se revisan los vencimientos. Si de todos modos dos celulares registran a la vez el mismo débito (o uno lo confirma mientras el otro está sin conexión), al sincronizar queda <strong>un solo</strong> movimiento.</p>
+<h2 id="el-mayor-de-cuentas">El Mayor de cuentas</h2>
+<p>Es el detalle de una o varias cuentas, movimiento por movimiento, como el libro mayor de la contabilidad: arranca con el <strong>saldo inicial</strong> (lo que había antes de la fecha <em>Desde</em>), muestra cada movimiento con su <strong>Debe</strong> y su <strong>Haber</strong>, y va acumulando el saldo hasta llegar al <strong>saldo final</strong> a la fecha <em>Hasta</em>.</p>
+<h3 id="como-verlo">Cómo verlo</h3>
+<ol>
+<li>Entra en <strong>Reportes → Mayor</strong>. Elige el período en el selector (este mes, el mes anterior, este año, todo el historial…) o escribe las fechas <strong>Desde</strong> y <strong>Hasta</strong>: al tocar una fecha, el período pasa a <em>Personalizado</em>.</li>
+<li>Toca <strong>Elegir cuentas</strong>. Marca cuentas sueltas o un rubro entero (por ejemplo, todos los <em>Bancos</em>); el buscador filtra por nombre o por código. Después toca <strong>Ver el Mayor</strong>. También hay un atajo, <strong>Todos los fondos y tarjetas</strong>.</li>
+<li>Otra forma de llegar: en <strong>Más → Plan de cuentas</strong>, abre una cuenta y toca <strong>Ver Mayor</strong>.</li>
+</ol>
+<p>La app recuerda, en ese dispositivo, las cuentas que elegiste.</p>
+<h3 id="que-muestra">Qué muestra</h3>
+<p>De cada cuenta, una tarjeta con el <strong>saldo inicial</strong>, el total del <strong>Debe</strong>, el total del <strong>Haber</strong> y el <strong>saldo final</strong>, y debajo la lista de movimientos con <strong>Fecha</strong>, <strong>Movimiento</strong>, <strong>Cuenta</strong>, <strong>Beneficiario</strong>, <strong>Debe</strong>, <strong>Haber</strong> y <strong>Saldo</strong> (el saldo acumulado después de cada movimiento). También figuran el proveedor, el comprobante, el miembro y una marca ✓ si el movimiento está conciliado. En la PC se ve como una tabla con esas columnas; en el celular, cada movimiento ocupa dos o tres renglones. Si elegiste varias cuentas, arriba aparece un <strong>Resumen</strong> con una fila por cuenta, y una fila de <strong>Total</strong> cuando todas son del mismo tipo (fondos y tarjetas, gastos, o ingresos) y de la misma moneda.</p>
+<ul>
+<li>La columna <strong>Cuenta</strong> es la otra cara del movimiento. En un fondo, es el concepto (el gasto o el ingreso) o la otra cuenta, si fue una transferencia; en un gasto o un ingreso, es el fondo con el que se pagó o se cobró. En una transferencia entre monedas se agrega lo que entró del otro lado (por ejemplo, <em>US$ 100,00</em>).</li>
+<li><strong>Toca un movimiento</strong> para verlo o corregirlo; el Mayor se actualiza solo.</li>
+<li>Con más de 300 movimientos en una cuenta se muestran de a 300, con el botón <strong>Mostrar más</strong>. El saldo final siempre cuenta todos.</li>
+<li><strong>Exportar a Excel</strong> baja el mismo detalle, con una fila por movimiento, una de saldo inicial y una de totales y saldo final por cada cuenta.</li>
+<li>Las cuentas elegidas que no tuvieron movimientos ni saldo en el período no abren una tarjeta: se nombran en una línea aparte.</li>
+</ul>
+<h3 id="debe-y-haber">Debe y Haber</h3>
+<table>
+<thead>
+<tr>
+<th>Cuenta</th>
+<th>Debe</th>
+<th>Haber</th>
+<th>Saldo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Fondos</strong> (efectivo, bancos, billeteras, inversiones)</td>
+<td>entra dinero</td>
+<td>sale dinero</td>
+<td>lo que hay</td>
+</tr>
+<tr>
+<td><strong>Tarjetas y deudas</strong></td>
+<td>pagas la deuda</td>
+<td>compras con la tarjeta</td>
+<td>lo que se debe, <strong>en negativo</strong>, igual que en el resto de la app</td>
+</tr>
+<tr>
+<td><strong>Gastos</strong></td>
+<td>lo gastado</td>
+<td>—</td>
+<td>el total gastado, en positivo</td>
+</tr>
+<tr>
+<td><strong>Ingresos</strong></td>
+<td>—</td>
+<td>lo cobrado</td>
+<td>el total cobrado, en positivo</td>
+</tr>
+</tbody>
+</table>
+<h3 id="saldo-inicial-y-acumulado">Saldo inicial y acumulado</h3>
+<ul>
+<li>En <strong>fondos, tarjetas y deudas</strong>, el saldo inicial es el de la cuenta (el que cargaste en el Plan) más todos los movimientos anteriores a <em>Desde</em>. Por eso, si <em>Hasta</em> es igual o posterior a la fecha del último movimiento, el saldo final coincide con el saldo actual que muestra la cuenta en <em>Reportes → Saldos</em>.</li>
+<li>Los <strong>gastos y los ingresos</strong> no tienen un saldo propio: por omisión, el Mayor empieza en cero el día <em>Desde</em>, de modo que el saldo final es el total del período, igual que en los demás reportes. Si prefieres otra cosa, al elegir una cuenta de gastos o de ingresos aparece el selector <strong>Acumular</strong>: <em>Solo el período elegido</em>, <em>Acumulado del año</em> o <em>Acumulado desde el principio</em>.</li>
+<li>Si una cuenta de gastos o de ingresos tuvo movimientos pagados o cobrados en dos monedas, se muestra en dos tarjetas, una por moneda.</li>
+</ul>
+<h3 id="lo-que-hay-que-saber">Lo que hay que saber</h3>
+<ul>
+<li>Solo cuentan los movimientos <strong>registrados</strong>: las cuotas pendientes no figuran hasta que las registras.</li>
+<li>Una transferencia entre dos cuentas elegidas aparece en las dos, una vez en cada una, con el lado contrario.</li>
+<li>Los movimientos del mismo día van en el orden en que se cargaron.</li>
+</ul>
 <h2 id="copias-de-seguridad">Copias de seguridad</h2>
 <ul>
 <li><strong>Automática:</strong> una vez por semana se guarda una copia en <code>FinanzasFamilia/Respaldos</code> de tu OneDrive (quedan las 15 más recientes). La genera el dispositivo de quien creó la base.</li>
 <li><strong>Manual</strong> (<em>Más → Ajustes → Copias de seguridad</em>): <strong>Descargar copia</strong> (un archivo <code>.json</code> para guardar donde quieras), <strong>Guardar copia en OneDrive</strong>, <strong>Ver copias…</strong> (para restaurar una) y <strong>Restaurar desde archivo</strong>.</li>
+<li>Las copias incluyen las <strong>cuotas pendientes</strong>. Una copia hecha con una versión anterior no las tiene, así que al restaurarla las cuotas programadas desaparecen (la app guarda antes una copia del estado actual, por si te arrepientes).</li>
 <li>Al restaurar, el contenido de <strong>todos</strong> los dispositivos pasa a ser el de la copia. Antes la app guarda una copia del estado actual, por si te arrepientes.</li>
 </ul>
 <h2 id="como-se-comparte-la-informacion">Cómo se comparte la información</h2>
@@ -260,9 +388,21 @@ hr{border:0;border-top:1px solid var(--brd);margin:26px 0} a{color:var(--pri)}
 <li>Publica la pestaña <code>Cotizaciones</code> como CSV y abre el enlace en el navegador: deben verse líneas como <code>2026-12-16,USD,1618.880000</code>.</li>
 <li>En la app, <strong>Más → Tipos de cambio → Configurar</strong>, pega el enlace y toca <strong>Guardar y actualizar</strong>: debe decir cuántas cotizaciones nuevas entraron, y <em>Reportes → Patrimonio</em> debe valuar tus cuentas en dólares.</li>
 </ol>
+<p><strong>Cuotas, pendientes y débito directo (versión 1.3.0).</strong> La lógica (fechas de cada frecuencia y regla, reparto de centavos, estado deducido del movimiento, presupuesto con lo pendiente, copias, fusión entre dispositivos y qué débitos se avisan o se registran solos) tiene pruebas automáticas. En el navegador, en un celular <strong>simulado</strong> y en PC, se probó programar series, ordenarlas, registrarlas, editarlas y eliminarlas con <em>Deshacer</em>, el Presupuesto, el aviso de débitos (<em>Confirmar</em>, <em>Editar</em>, <em>Omitir</em>, <em>Más tarde</em>), el registro automático (también con varias cuotas vencidas a la vez y sin repetirse al recargar), el pago de una tarjeta como transferencia, la copia y su restauración, y <strong>dos dispositivos</strong> registrando a la vez el mismo débito a través del OneDrive simulado: queda un solo movimiento. <strong>No se probó en un celular real ni contra Microsoft real</strong>, y como la app no puede correr cerrada, conviene que la primera vez lo verifiques así:</p>
+<ol>
+<li>Programa un débito directo automático con la fecha de ayer: al guardarlo debe registrarse solo y avisarte en Inicio.</li>
+<li>Programa otro, sin el registro automático, con la fecha de hoy: debe saltar el aviso con <em>Confirmar</em>, <em>Editar</em> y <em>Omitir</em>.</li>
+<li>Cierra la app y vuelve a abrirla: no debe duplicar nada.</li>
+</ol>
+<p><strong>Mayor de cuentas (versión 1.3.0).</strong> La lógica (saldo inicial y final iguales a los saldos de la app en distintos rangos de fechas, debe y haber de fondos, tarjetas, gastos e ingresos, transferencias entre monedas, acumulación, rubros enteros y exportación) tiene pruebas automáticas. En el navegador, en un celular <strong>simulado</strong>, en uno chico y en PC, se probó elegir cuentas (con búsqueda y rubros), cambiar fechas, ver el detalle y los totales, tocar un movimiento, el botón <em>Ver Mayor</em> del Plan, la exportación y que la elección se recuerde. <strong>No se probó en un celular real.</strong> Verificación de dos minutos:</p>
+<ol>
+<li>En <strong>Reportes → Mayor</strong>, elige una cuenta de banco con movimientos y pon <em>Desde</em> el primer día del mes: el saldo inicial debe ser lo que tenía la cuenta el último día del mes anterior.</li>
+<li>Con <em>Hasta</em> en hoy o más adelante (si no cargaste movimientos con fecha futura), el saldo final debe coincidir con el saldo actual de esa cuenta en <strong>Reportes → Saldos</strong>.</li>
+<li>Toca <strong>Exportar a Excel</strong> y ábrelo: cada cuenta debe traer su saldo inicial, sus movimientos y una fila final de totales.</li>
+</ol>
 <h2 id="para-ir-mas-lejos">Para ir más lejos</h2>
 <ul>
 <li><strong>APK o instalador de Windows:</strong> en <strong>pwabuilder.com</strong> pones la dirección de tu app y genera un paquete para Android (APK) y otro para Windows. No hace falta: la instalación desde el navegador ya queda como una app más.</li>
-<li><strong>Actualizar la app:</strong> reemplaza los archivos del repositorio por los de una versión nueva; los dispositivos la toman solos. <strong>Conserva tu <code>config.js</code></strong>, que tiene tu ID de Microsoft: de la versión nueva solo cambia la línea <code>version</code>. La 1.1.0 agrega tipos de cambio y patrimonio. La 1.2.0 agrega cálculo dentro de los montos, dueño y plazo en las cuentas, el Grupo Familiar, el patrimonio con subtotales, liquidez y solvencia, y los reportes por miembro.</li>
+<li><strong>Actualizar la app:</strong> reemplaza los archivos del repositorio por los de una versión nueva; los dispositivos la toman solos. <strong>Conserva tu <code>config.js</code></strong>, que tiene tu ID de Microsoft: de la versión nueva solo cambia la línea <code>version</code>. La 1.1.0 agrega tipos de cambio y patrimonio. La 1.2.0 agrega cálculo dentro de los montos, dueño y plazo en las cuentas, el Grupo Familiar, el patrimonio con subtotales, liquidez y solvencia, y los reportes por miembro. La 1.3.0 agrega las cuotas (renta) y los movimientos pendientes, el débito directo con aviso o registro automático, y el Presupuesto con lo pendiente.</li>
 </ul>
 </main></body></html>

@@ -3,7 +3,9 @@
 // Regla de fusión: gana el registro con _u mayor; ante empate gana el remoto (copia compartida).
 import { uid } from './util.js';
 
-export const TABLAS = ['miembros', 'cuentas', 'proveedores', 'beneficiarios', 'movimientos', 'presupuestos', 'cotizaciones'];
+// «pendientes»: movimientos programados (cuotas) que todavía no ocurrieron. No afectan ningún saldo hasta que se registran.
+// El archivo conserva VERSION 1: una app anterior simplemente no conoce la tabla y la deja intacta al fusionar.
+export const TABLAS = ['miembros', 'cuentas', 'proveedores', 'beneficiarios', 'movimientos', 'presupuestos', 'cotizaciones', 'pendientes'];
 export const FORMATO = 'finanzas-familia';
 export const VERSION = 1;
 

@@ -172,3 +172,68 @@ ol.pasos{padding-left:20px;line-height:1.55} ol.pasos li{margin-bottom:6px}
 .fila.dueno{box-shadow:inset 4px 0 0 var(--mc);background:color-mix(in srgb,var(--mc) 10%,transparent)}
 .fila.dueno:hover{background:color-mix(in srgb,var(--mc) 18%,transparent)}
 .punto{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;vertical-align:baseline;margin-right:4px}
+
+/* ---- Cuotas (renta) y pendientes ---- */
+.bloque-cuotas{background:var(--sub);border-radius:12px;padding:12px 12px 2px;margin:0 0 12px}
+.vista-cuotas{font-size:13px;color:var(--tx2);margin:0 0 10px;line-height:1.5} .vista-cuotas b{color:var(--tx)} .vista-cuotas.err{color:var(--err);font-weight:600}
+.nota-cuota{background:var(--pri-l);color:var(--pri-d);border-radius:10px;padding:8px 12px;font-size:13px;margin:0 0 12px;line-height:1.45}
+.chk.sub-chk{margin-left:26px;margin-top:-4px}
+
+/* Selector Registrados | Pendientes, barra con tramo pendiente, filas del aviso */
+.conmuta{display:flex;background:var(--sub);border-radius:12px;padding:3px;margin-bottom:12px}
+.conmuta button{flex:1;border:0;background:none;padding:9px 6px;border-radius:9px;font-weight:650;font-size:14px;color:var(--tx2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.conmuta button.on{background:var(--card);box-shadow:var(--sh);color:var(--tx)}
+.dia.venc{color:var(--err)}
+.fila.sin-clic{cursor:default} .fila.sin-clic:hover{background:none}
+.fila .sub.chips{margin-top:3px}
+.av-item{border-bottom:1px solid var(--brd);padding-bottom:10px;margin-bottom:6px} .av-item:last-child{border-bottom:0}
+.av-acc{gap:8px;padding:0 4px;margin-top:2px}
+.barra.dos{display:flex} .barra.dos i{flex:none;border-radius:0}
+.barra i.pend{background:repeating-linear-gradient(135deg,var(--pri) 0 5px,color-mix(in srgb,var(--pri) 30%,transparent) 5px 10px)}
+.barra i.pend.med{background:repeating-linear-gradient(135deg,var(--warn) 0 5px,color-mix(in srgb,var(--warn) 30%,transparent) 5px 10px)}
+.barra i.pend.mal{background:repeating-linear-gradient(135deg,var(--err) 0 5px,color-mix(in srgb,var(--err) 30%,transparent) 5px 10px)}
+
+/* ---- Mayor de cuentas ---- */
+.my-bloque{container-type:inline-size}
+.my-kpis{display:flex;flex-wrap:wrap;gap:8px 14px;margin:2px 0 10px}
+.my-kpis>div{flex:1 1 42%;min-width:0} .my-kpis span{display:block;font-size:12px;color:var(--tx2)} .my-kpis b{font-size:15px;white-space:nowrap}
+.chip-x{display:inline-flex;align-items:center;justify-content:center;border:0;background:none;padding:0 0 0 2px;margin-left:2px;cursor:pointer;color:inherit;opacity:.7} .chip-x:hover{opacity:1}
+.my-cab{display:none}
+/* En el celular cada movimiento ocupa dos o tres líneas; en un contenedor ancho se ven las columnas. */
+.my-fila{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"f t i" "f m s";gap:1px 10px;align-items:baseline;width:100%;padding:9px 2px;border:0;border-bottom:1px solid var(--brd);background:none;font:inherit;color:inherit;text-align:left}
+button.my-fila{cursor:pointer} button.my-fila:hover{background:var(--sub)}
+.my-fila .m-fecha{grid-area:f;align-self:start;font-size:12.5px;color:var(--tx2);white-space:nowrap;padding-top:1px}
+.my-fila .m-mov{grid-area:t;min-width:0;overflow-wrap:anywhere} .my-fila .m-mov b{font-weight:600}
+.my-fila .m-extra{display:block;font-size:12px;color:var(--tx2)}
+.my-fila .m-meta{grid-area:m;display:flex;flex-wrap:wrap;gap:0 8px;min-width:0;font-size:12.5px;color:var(--tx2);overflow-wrap:anywhere}
+.my-fila .m-ben:not(:empty)::before{content:'➜ '}
+.my-fila .m-cta:empty,.my-fila .m-ben:empty{display:none}
+.my-fila .m-debe,.my-fila .m-haber{grid-area:i;text-align:right;font-weight:650;white-space:nowrap}
+.my-fila .m-debe:empty,.my-fila .m-haber:empty{display:none}
+.my-fila .m-debe::before,.my-fila .m-haber::before{font-weight:400;font-size:11.5px;color:var(--tx2)}
+.my-fila .m-debe::before{content:'Debe '} .my-fila .m-haber::before{content:'Haber '}
+.my-fila .m-saldo{grid-area:s;text-align:right;font-size:12.5px;color:var(--tx2);white-space:nowrap} .my-fila .m-saldo::before{content:'saldo '}
+.my-fila .m-tot{white-space:nowrap}
+.my-fila.ini,.my-fila.fin{background:var(--sub);border-bottom:0;border-radius:8px;margin:4px -4px;width:calc(100% + 8px);padding:8px 6px;cursor:default}
+.my-fila.ini .m-saldo,.my-fila.fin .m-saldo{grid-area:i;font-size:inherit;font-weight:800;color:inherit} .my-fila.ini .m-saldo::before,.my-fila.fin .m-saldo::before{content:none}
+.my-fila.fin .m-debe,.my-fila.fin .m-haber{display:none}
+@container (min-width:640px){
+  .my-kpis>div{flex:1 1 20%}
+  .my-cab,.my-fila{grid-template-columns:86px minmax(0,2.2fr) minmax(0,1.6fr) minmax(0,1.3fr) 104px 104px 116px;grid-template-areas:none;gap:0 12px;align-items:start}
+  .my-cab{display:grid;padding:6px 2px;font-size:12px;font-weight:650;color:var(--tx2);border-bottom:2px solid var(--brd)} .my-cab .r{text-align:right}
+  .my-fila .m-fecha,.my-fila .m-mov,.my-fila .m-debe,.my-fila .m-haber,.my-fila .m-saldo,.my-fila.ini .m-saldo,.my-fila.fin .m-saldo{grid-area:auto}
+  .my-fila .m-fecha{font-size:13.5px;color:var(--tx);padding-top:0}
+  .my-fila .m-meta{display:contents}
+  .my-fila .m-cta,.my-fila .m-ben,.my-fila .m-cta:empty,.my-fila .m-ben:empty{display:block;min-width:0;font-size:13.5px;color:var(--tx);overflow-wrap:anywhere}
+  .my-fila .m-ben:not(:empty)::before{content:none}
+  .my-fila .m-debe,.my-fila .m-haber,.my-fila .m-saldo,.my-fila .m-debe:empty,.my-fila .m-haber:empty{display:block;font-size:13.5px;color:inherit}
+  .my-fila .m-debe::before,.my-fila .m-haber::before,.my-fila .m-saldo::before{content:none}
+  .my-fila .m-saldo{font-weight:650}
+  .my-fila .m-tot{display:none}
+  .my-fila.fin .m-debe,.my-fila.fin .m-haber{display:block;font-weight:800}
+}
+.my-pick input[type=search]{position:sticky;top:0;z-index:1;width:100%}
+.my-pick .chk{margin:0;padding:6px 0;min-height:36px} .my-pick .my-sub{margin-left:14px}
+.my-pick .my-g{margin-top:10px;padding:6px 8px;border-radius:8px;background:var(--sub)}
+.my-pick>.my-grp>.chk{background:var(--pri-l);color:var(--pri-d);margin-top:14px}
+.my-res th:first-child,.my-res td:first-child{min-width:168px}

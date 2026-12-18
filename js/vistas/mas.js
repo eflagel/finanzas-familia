@@ -7,6 +7,7 @@ import { esc } from '../util.js';
 
 const ITEMS = [
   ['plan', 'Plan de cuentas', 'libro', 'Fondos, tarjetas, ingresos y gastos'],
+  ['pendientes', 'Pendientes', 'reloj', 'Cuotas y débitos que todavía no se registraron'],
   ['presupuesto', 'Presupuesto', 'meta', 'Cuánto planeas gastar por concepto'],
   ['cambio', 'Tipos de cambio', 'divisa', 'Cotización de cada moneda por fecha'],
   ['proveedores', 'Proveedores', 'tienda', 'A quién le compras o le pagas'],
