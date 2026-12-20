@@ -1,9 +1,10 @@
 // nube.js — la base compartida en OneDrive: crear, unirse, sincronizar, respaldar e invitar.
 // Idea central: cada dispositivo guarda todo localmente y funciona sin conexión. Al sincronizar se baja el archivo
 // de OneDrive, se fusiona registro por registro (gana la modificación más reciente) y se vuelve a subir si hace falta.
-import { S, guardarAjustes, aplicarDoc, modificarConfig, config, onCambio, guardarInstantanea } from './store.js';
+import { S, guardarAjustes, aplicarDoc, modificarConfig, config, onCambio, guardarInstantanea, leerInstantanea } from './store.js';
 import { mezclar, mismoContenido, validar, normalizar, restaurarComo, compactar } from './merge.js';
 import { b64uEnc, b64uDec, stamp, ahora } from './util.js';
+import { aplicarCambios, aplicarImportacion } from './cambios.js';
 import * as A from './nube-auth.js';
 import * as G from './nube-graph.js';
 
@@ -233,6 +234,37 @@ export async function restaurarCopia(copia) {
   await guardarInstantanea('antes-de-restaurar');
   if (S.aj.ref?.c) { try { await respaldoNube('antes-de-restaurar'); } catch (e) { console.warn(e); } }
   aplicarDoc(restaurarComo(S.db, copia, ahora(), S.aj.yo || ''), { sucio: true, origen: 'datos' });
+  S.vDatos++;
+}
+
+// Importa un archivo de cambios (ya leído y revisado con cambios.js): suma o corrige sin eliminar nada y se sincroniza con todos.
+// Igual que al restaurar, primero queda una copia del estado actual (en este dispositivo y, si se puede, en OneDrive).
+export async function importarCambios(cambios) {
+  await guardarInstantanea('antes-de-importar');
+  if (S.aj.ref?.c) { try { await respaldoNube('antes-de-importar'); } catch (e) { console.warn(e); } }
+  const { doc, plan } = aplicarCambios(S.db, cambios, ahora(), S.aj.yo || '');
+  if (plan.total) { aplicarDoc(doc, { sucio: true, origen: 'datos' }); S.vDatos++; }
+  return plan;
+}
+
+// Importa extractos ya revisados (importar/planificar.js): suma lo nuevo, da de baja lo que cargaste a mano y el extracto reemplaza, y
+// queda sincronizado con todos. Antes se guarda una copia; `copia` identifica esa copia para poder deshacer esta importación.
+export async function importarExtractos({ cambios, reemplazos = [] }) {
+  await guardarInstantanea('antes-de-importar');
+  const copia = (await leerInstantanea('antes-de-importar'))?.t || 0;
+  if (S.aj.ref?.c) { try { await respaldoNube('antes-de-importar'); } catch (e) { console.warn(e); } }
+  const { doc, plan } = aplicarImportacion(S.db, cambios, reemplazos, ahora(), S.aj.yo || '');
+  if (plan.total || reemplazos.length) { aplicarDoc(doc, { sucio: true, origen: 'datos' }); S.vDatos++; }
+  return { plan, copia };
+}
+// Vuelve al estado de antes de esa importación (solo si la copia guardada es la de esa importación). Lo que la importación había creado
+// se da de baja con la marca `deshecho`: así llega la baja a los demás dispositivos y, si se vuelve a importar, se vuelve a crear.
+export async function deshacerImportacion(copia) {
+  const snap = await leerInstantanea('antes-de-importar');
+  if (!snap?.db || (copia && snap.t !== copia)) throw new Error('La copia de antes de esa importación ya no está disponible. Puedes restaurar otra desde «Ajustes › Copias de seguridad».');
+  await guardarInstantanea('antes-de-restaurar');
+  if (S.aj.ref?.c) { try { await respaldoNube('antes-de-restaurar'); } catch (e) { console.warn(e); } }
+  aplicarDoc(restaurarComo(S.db, snap.db, ahora(), S.aj.yo || '', { deshecho: 1 }), { sucio: true, origen: 'datos' });
   S.vDatos++;
 }
 

@@ -14,6 +14,7 @@ import './vistas/plan.js';
 import './vistas/maestros.js';
 import './vistas/mas.js';
 import './vistas/ajustes.js';
+import './vistas/importar.js';
 import { abrirFormMov } from './vistas/formmov.js';
 import { autoCotizaciones } from './vistas/cambio.js';
 import { iniciarVencimientos, habilitarVencimientos } from './vistas/vencimientos.js';

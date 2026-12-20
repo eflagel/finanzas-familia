@@ -108,7 +108,7 @@ registrar('movimientos', {
     const pills = [['', 'Todos'], ['G', 'Gastos'], ['I', 'Ingresos'], ['T', 'Transferencias']].map(([v, t]) => `<button class="${FM.tipo === v ? 'on' : ''}" data-act="mv-tipo" data-v="${v}">${t}</button>`).join('');
     return `${conmutador('movimientos')}${nav}<div class="pills">${pills}</div>
       <div class="row mb"><label class="grow" style="position:relative"><input id="mv-q" type="search" placeholder="Buscar por detalle, proveedor, concepto…" value="${esc(FM.texto)}" style="padding-left:36px"><span style="position:absolute;left:10px;top:11px;color:var(--tx2)">${ico('buscar', 18)}</span></label>
-      <button class="btn" data-act="mv-filtros" aria-label="Filtros">${ico('filtro', 18)}</button><button class="btn" data-act="mv-exportar" aria-label="Exportar a Excel" title="Exportar a Excel (CSV)">${ico('descarga', 18)}</button></div>
+      <button class="btn" data-act="mv-filtros" aria-label="Filtros">${ico('filtro', 18)}</button><button class="btn" data-act="mv-exportar" aria-label="Exportar a Excel" title="Exportar a Excel (CSV)">${ico('descarga', 18)}</button><button class="btn" data-act="imp-abrir" aria-label="Importar extractos" title="Importar extractos de bancos y tarjetas (PDF)">${ico('subir', 18)}</button></div>
       <div class="row wrap mb" style="gap:6px">${chipsActivos(idx)}</div><div id="mv-lista">${lista()}</div>`;
   },
   montar(root) {

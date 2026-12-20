@@ -2,6 +2,7 @@
 import { S, config, guardarAjustes } from '../store.js';
 import * as N from '../nube.js';
 import { estadisticas } from '../merge.js';
+import { leerCambios, planearCambios, describirPlan } from '../cambios.js';
 import { pintar } from '../nav.js';
 import { ico, hoja, confirmar, aviso, acciones, cambios, descargar, toast } from '../ui.js';
 import { esc, fmtFecha } from '../util.js';
@@ -18,7 +19,7 @@ const hora = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinute
 function nombreAmigable(n) {
   const m = /^finanzas-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})\d{2}-?(.*)\.json$/i.exec(n);
   if (!m) return n;
-  const etiqueta = { auto: 'automática', manual: 'manual', 'antes-de-restaurar': 'antes de restaurar' }[m[6]] || m[6];
+  const etiqueta = { auto: 'automática', manual: 'manual', 'antes-de-restaurar': 'antes de restaurar', 'antes-de-importar': 'antes de importar' }[m[6]] || m[6];
   return `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}${etiqueta ? ' · ' + etiqueta : ''}`;
 }
 const resumen = d => { const e = estadisticas(d); return `${e.movimientos} movimientos, ${e.cuentas} cuentas, ${e.miembros} miembros`; };
@@ -31,7 +32,9 @@ export function seccionRespaldos() {
     <div class="row wrap">
       <button class="btn" data-act="resp-descargar">${ico('descarga', 16)} Descargar copia</button>
       <label class="btn" style="margin:0">${ico('subir', 16)} Restaurar desde archivo<input type="file" accept=".json,application/json" data-chg="resp-archivo" hidden></label>
+      <label class="btn" style="margin:0">${ico('subir', 16)} Importar cambios<input type="file" accept=".json,application/json" data-chg="resp-cambios" hidden></label>
     </div>
+    <p class="muted small" style="margin:8px 0 0">«Restaurar» deja todo como estaba en la copia. «Importar cambios» solo suma o corrige lo que trae un archivo de cambios y no elimina nada.</p>
     ${nube ? `<div class="row wrap mt"><button class="btn" data-act="resp-nube">${ico('nube', 16)} Guardar copia en OneDrive</button><button class="btn" data-act="resp-lista">Ver copias en OneDrive</button></div>
       <label class="chk mt"><input type="checkbox" data-chg="resp-auto" ${S.aj.respAuto === false ? '' : 'checked'}> Copia automática una vez por semana</label>
       <p class="muted small" style="margin:0">Última copia automática: ${ult ? fmtFecha(new Date(ult).toISOString().slice(0, 10)) : 'todavía ninguna'}. Se guardan las 15 más recientes en la carpeta «Respaldos» de OneDrive.</p>`
@@ -49,6 +52,10 @@ async function confirmarRestaurar(copia, origen) {
   toast('Copia restaurada');
   pintar();
 }
+
+// Vista previa de «Importar cambios»: qué se agrega, qué se corrige y qué no se importa (con el motivo).
+const htmlPlan = (plan, origen) => `<b>${esc(origen)}</b>${plan.descripcion ? '<br>' + esc(plan.descripcion) : ''}`
+  + describirPlan(plan).map(s => `<br><br><b>${esc(s.titulo)}</b>${s.lineas.map(l => '<br>· ' + esc(l)).join('')}`).join('');
 
 let hojaLista = null;
 acciones({
@@ -84,6 +91,22 @@ cambios({
     let copia;
     try { copia = N.leerDoc(await f.text()); } catch (e) { return aviso('No se pudo leer la copia', esc(e.message)); }
     await confirmarRestaurar(copia, f.name);
+  },
+  'resp-cambios': async el => {
+    const f = el.files?.[0]; el.value = '';
+    if (!f) return;
+    let cambios;
+    try { cambios = leerCambios(await f.text()); } catch (e) { return aviso('No se pudo leer el archivo', esc(e.message)); }
+    const plan = planearCambios(S.db, cambios);
+    if (!plan.total) return aviso('No hay nada para importar', htmlPlan(plan, f.name) + '<br><br>No se cambió nada.');
+    const ok = await confirmar({
+      titulo: 'Importar cambios', ok: 'Importar',
+      texto: htmlPlan(plan, f.name) + '<br><br>No se elimina nada. Antes se guarda una copia del estado actual por si te arrepientes, y los cambios llegan a todos los dispositivos de la familia.',
+    });
+    if (!ok) return;
+    const hecho = await N.importarCambios(cambios);
+    toast(hecho.total === 1 ? 'Se importó 1 cambio' : `Se importaron ${hecho.total} cambios`);
+    pintar();
   },
   'resp-auto': el => guardarAjustes({ respAuto: el.checked }, true),
 });
