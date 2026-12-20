@@ -86,6 +86,7 @@ En pantallas anchas la app muestra un menú lateral; en el celular, una barra in
 - **Más → Proveedores / Beneficiarios / Miembros:** los maestros que se usan al cargar movimientos. En *Beneficiarios* una nota ⓘ explica cómo cargar deudores y acreedores (ver *Beneficiarios: destinatarios, deudores y acreedores*). En *Miembros* figura siempre el **Grupo Familiar**, que representa a toda la familia.
 - **Reportes:** *Por variable* (rubro, concepto, proveedor, beneficiario, miembro o cuenta, con gráfico y detalle), *Mes a mes*, *Concepto × mes*, *Saldos*, *Patrimonio* (todas tus cuentas valuadas en pesos, con subtotales por plazo, liquidez y solvencia) y *Mayor* (el detalle de las cuentas que elijas, movimiento por movimiento, con saldo inicial, debe, haber y saldo final: ver *El Mayor de cuentas*). Todos, salvo el *Mayor*, se pueden filtrar por miembro, y *Mes a mes* y *Patrimonio* muestran además cómo se reparte entre los miembros. Cada uno se exporta a Excel.
 - **Pendientes** (el selector **Registrados | Pendientes**, arriba de *Movimientos*, y también *Más → Pendientes*): cuotas y débitos programados que todavía no se registraron. No tocan ningún saldo hasta que los registras: ver *Cuotas y movimientos pendientes*.
+- **Importar extractos** (el botón de subir arriba de *Movimientos*, o *Más → Ajustes → Importar extractos (PDF)*): carga de una vez los movimientos de los PDF de tus bancos y tarjetas. Ver *Importar extractos de bancos y tarjetas*.
 - **Presupuesto:** monto mensual por concepto, comparado con lo realmente gastado **más lo que tienes pendiente de registrar** en ese mes.
 - **Más → Tipos de cambio:** la cotización de cada moneda por fecha, cargada a mano o traída de Google Finanzas (ver la sección siguiente).
 - Varias monedas (por ejemplo ARS y USD): en los saldos y reportes cada una se muestra por separado, sin conversión. Para verlas todas en pesos usa **Reportes → Patrimonio**.
@@ -285,12 +286,60 @@ De cada cuenta, una tarjeta con el **saldo inicial**, el total del **Debe**, el 
 - Una transferencia entre dos cuentas elegidas aparece en las dos, una vez en cada una, con el lado contrario.
 - Los movimientos del mismo día van en el orden en que se cargaron.
 
+## Importar extractos de bancos y tarjetas
+
+Sirve para cargar de una vez los movimientos de los PDF que bajas del homebanking, en lugar de tipearlos: resúmenes de cuenta de **Santander, Banco Patagonia, Credicoop y Mercado Pago**, resúmenes de **tarjetas de crédito** y **recibos de sueldo**. Los archivos **se leen en tu dispositivo: no se envían a ningún servidor.** Lo único que se guarda y se comparte con tu familia son los movimientos que confirmes.
+
+### Cómo se usa
+
+1. Toca el botón de subir de **Movimientos** (o **Más → Ajustes → Importar extractos (PDF)**).
+2. Toca **Elegir carpeta** (se leen todos los PDF de adentro) o **Elegir archivos**. En una PC también puedes soltar la carpeta o los archivos en la zona **O suelta aquí la carpeta o los PDF**.
+3. Elige desde qué fecha cargar (**Cargar movimientos desde**, con el ⓘ que lo explica). Lo anterior no se carga, pero sí se usa para calcular el **saldo inicial** de cada cuenta, de modo que el saldo de la app coincida con el del extracto.
+4. Revisa la vista previa (abajo, qué mirar) y toca **Importar**.
+
+Puedes repetir el mismo paso todos los meses con la carpeta completa: **lo que ya se importó no se repite**, aunque cambies de nombre un archivo o lo vuelvas a elegir. Y lo que elimines a propósito no vuelve a aparecer.
+
+### Qué mirar en la vista previa
+
+- **Saldos contra los extractos:** la app compara, cuenta por cuenta y extracto por extracto, el saldo que tendría con el que dice el banco. Si alguno no coincide, te lo muestra con la diferencia (por ejemplo, un movimiento que cargaste a mano y el banco no muestra).
+- **Para revisar:** lo que la app no sabe a qué cuenta del Plan imputar. Se agrupa por comercio o persona, para resolverlo de una sola vez. Mientras no lo resuelvas, queda en las cuentas *Gastos a revisar* o *Ingresos a revisar*.
+- **Extractos sin cuenta:** si un extracto es de una cuenta o tarjeta que la app no conoce, eliges a qué cuenta de tu Plan corresponde (una sola vez: queda guardado). Lo que no asignes no se importa.
+- **Qué cambia:** cuántos movimientos se agregan, los saldos iniciales que se ajustan, los proveedores y beneficiarios nuevos, y los movimientos que habías cargado a mano y el extracto reemplaza o completa.
+
+### Lo que la app resuelve sola
+
+- Una **transferencia entre tus cuentas** figura en dos extractos (sale de una, entra en otra): se carga **una sola** transferencia, no un gasto y un ingreso.
+- El **pago de una tarjeta** figura en el banco y en el resumen de la tarjeta: se carga una sola transferencia hacia la tarjeta.
+- La **compra de dólares**, los **plazos fijos** y los **fondos comunes** (capital e intereses por separado) y el **sueldo** contra su recibo (bruto, descuentos y neto). Todo lo del recibo queda vinculado a tu empleador, que se reconoce por el CUIT del encabezado: si ya lo tienes en **Beneficiarios** (con su CUIT) se usa ese, y si no, se crea.
+- En las **compras en cuotas** cuenta la fecha de la compra para la primera cuota, y la del cierre del resumen para las siguientes.
+- Si ya cargaste a mano un movimiento que está en el extracto (mismo importe, fecha cercana), **no se duplica**: queda ese, marcado como importado.
+- Si un proveedor o beneficiario ya existe (se reconoce por el **CUIT** y, si no, por el nombre), se usa ese y no se crea otro; si el extracto trae su CUIT y el maestro no lo tenía, se lo agrega.
+
+### Enseñarle a la app: las reglas
+
+Cada comercio o persona que ya sabes a qué cuenta va se resuelve con una **regla**. Las reglas son de tu familia: están en tu base (no en la app) y viajan con ella a todos los dispositivos.
+
+- En **Para revisar**, elige la cuenta de cada grupo (y, si quieres, el nombre del proveedor o beneficiario). Al importar, la app **guarda una regla** y la próxima vez lo resuelve sola. Elegir otra cuenta para el mismo grupo cambia esa regla, no suma otra. Lo que no resuelvas se queda en *a revisar*.
+- Para cargar de una vez muchas reglas (y las cuentas nuevas del Plan que necesitan), se usa **Importar cambios** con el archivo de cambios que te armen: ver *Copias de seguridad*.
+
+### Deshacer
+
+Antes de importar, la app guarda una copia del estado actual. Al terminar tienes **Deshacer la importación**: todo vuelve a como estaba, también en los demás dispositivos de la familia (**si alguien cargó algo después de importar, se pierde**). Después de deshacer puedes volver a importar la misma carpeta y se carga todo de nuevo.
+
+### Lo que hay que saber
+
+- La app reconoce los PDF **por su contenido**, no por el nombre. Un PDF que no reconoce se lista como *No reconocido* y no se usa.
+- Si falta un extracto en el medio (un mes sin cargar), la app avisa que un extracto no empalma con el siguiente. Si el primer extracto de una cuenta empieza después de la fecha elegida, avisa que el saldo inicial es el de esa fecha.
+- Leer muchos PDF en un celular puede tardar más que en una PC; no cierres la pantalla hasta que termine.
+- Nunca se guarda el número completo de una cuenta o tarjeta: solo los últimos cuatro dígitos.
+
 ## Copias de seguridad
 
 - **Automática:** una vez por semana se guarda una copia en `FinanzasFamilia/Respaldos` de tu OneDrive (quedan las 15 más recientes). La genera el dispositivo de quien creó la base.
-- **Manual** (*Más → Ajustes → Copias de seguridad*): **Descargar copia** (un archivo `.json` para guardar donde quieras), **Guardar copia en OneDrive**, **Ver copias…** (para restaurar una) y **Restaurar desde archivo**.
+- **Manual** (*Más → Ajustes → Copias de seguridad*): **Descargar copia** (un archivo `.json` para guardar donde quieras), **Guardar copia en OneDrive**, **Ver copias…** (para restaurar una), **Restaurar desde archivo** e **Importar cambios**.
 - Las copias incluyen las **cuotas pendientes**. Una copia hecha con una versión anterior no las tiene, así que al restaurarla las cuotas programadas desaparecen (la app guarda antes una copia del estado actual, por si te arrepientes).
 - Al restaurar, el contenido de **todos** los dispositivos pasa a ser el de la copia. Antes la app guarda una copia del estado actual, por si te arrepientes.
+- **Importar cambios** suma o corrige datos (por ejemplo, cuentas nuevas del Plan o reglas de importación de extractos) desde un archivo de cambios, **sin eliminar nada**. Antes de importar ves qué se agrega y qué se corrige, y la app guarda una copia del estado actual. Una cuenta que ya existe (mismo código, o mismo nombre en el mismo rubro) no se duplica, y si importas dos veces el mismo archivo, la segunda no cambia nada. No es lo mismo que *Restaurar*: esa opción deja todo como estaba en la copia y elimina lo que no figura en ella.
 
 ## Cómo se comparte la información
 
@@ -350,7 +399,14 @@ La conexión con OneDrive se probó contra un Microsoft **simulado** que reprodu
 2. Con *Hasta* en hoy o más adelante (si no cargaste movimientos con fecha futura), el saldo final debe coincidir con el saldo actual de esa cuenta en **Reportes → Saldos**.
 3. Toca **Exportar a Excel** y ábrelo: cada cuenta debe traer su saldo inicial, sus movimientos y una fila final de totales.
 
+**Importar cambios e importar extractos (versión 1.4.0).** La lógica (lectura de cada tipo de PDF, reconocimiento de transferencias propias, pagos de tarjeta y compra de dólares, imputación con reglas, saldos iniciales, conciliación con lo cargado a mano, idempotencia, deshacer y volver a importar, reglas que viajan entre dispositivos) tiene pruebas automáticas con datos inventados, y los lectores se compararon contra una lectura independiente de extractos reales. En el navegador, en un celular **simulado** y en PC, se probó importar una carpeta completa de extractos reales de varios bancos y tarjetas, repetirla (no carga nada), deshacer, volver a importar y corregir un grupo *a revisar*. **No se probó en un celular real**, donde leer muchos PDF puede ser más lento. Verificación de cinco minutos:
+
+1. Importa **un solo mes** de un banco: en *Saldos contra los extractos* debe decir que el saldo coincide.
+2. Vuelve a elegir la misma carpeta: debe decir **0 movimientos nuevos**.
+3. Elige la cuenta de un grupo de *Para revisar*, importa y repite: ese comercio ya no debe aparecer.
+4. Toca **Deshacer la importación**: *Movimientos* debe quedar como antes.
+
 ## Para ir más lejos
 
 - **APK o instalador de Windows:** en **pwabuilder.com** pones la dirección de tu app y genera un paquete para Android (APK) y otro para Windows. No hace falta: la instalación desde el navegador ya queda como una app más.
-- **Actualizar la app:** reemplaza los archivos del repositorio por los de una versión nueva; los dispositivos la toman solos. **Conserva tu `config.js`**, que tiene tu ID de Microsoft: de la versión nueva solo cambia la línea `version`. La 1.1.0 agrega tipos de cambio y patrimonio. La 1.2.0 agrega cálculo dentro de los montos, dueño y plazo en las cuentas, el Grupo Familiar, el patrimonio con subtotales, liquidez y solvencia, y los reportes por miembro. La 1.3.0 agrega las cuotas (renta) y los movimientos pendientes, el débito directo con aviso o registro automático, y el Presupuesto con lo pendiente.
+- **Actualizar la app:** reemplaza los archivos del repositorio por los de una versión nueva; los dispositivos la toman solos. **Conserva tu `config.js`**, que tiene tu ID de Microsoft: de la versión nueva solo cambia la línea `version`. La 1.1.0 agrega tipos de cambio y patrimonio. La 1.2.0 agrega cálculo dentro de los montos, dueño y plazo en las cuentas, el Grupo Familiar, el patrimonio con subtotales, liquidez y solvencia, y los reportes por miembro. La 1.3.0 agrega las cuotas (renta) y los movimientos pendientes, el débito directo con aviso o registro automático, el Presupuesto con lo pendiente y el Mayor de cuentas. La 1.4.0 agrega **Importar cambios** (sumar cuentas del Plan y reglas desde un archivo) e **Importar extractos** (cargar los PDF de bancos, tarjetas y recibos de sueldo).

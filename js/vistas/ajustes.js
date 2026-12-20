@@ -126,6 +126,7 @@ function seccionDatos() {
   const fila = (t, n) => `<div class="kv"><span>${t}</span><span>${n}</span></div>`;
   return `<div class="card"><h3>Datos</h3>${fila('Movimientos', e.movimientos)}${fila('Pendientes de registrar', abiertos(S.db).length)}${fila('Cuentas del plan', e.cuentas)}${fila('Proveedores', e.proveedores)}${fila('Beneficiarios', e.beneficiarios)}${fila('Miembros', e.miembros)}
     <div class="row wrap mt"><button class="btn" data-act="aj-csv">${ico('descarga', 16)} Exportar movimientos (Excel)</button>
+    <button class="btn" data-act="imp-abrir">${ico('subir', 16)} Importar extractos (PDF)</button>
     <button class="btn" data-act="aj-papelera" ${borrados ? '' : 'disabled'}>${ico('trash', 16)} Papelera (${borrados})</button></div></div>`;
 }
 function seccionAcerca() {

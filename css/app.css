@@ -237,3 +237,14 @@ button.my-fila{cursor:pointer} button.my-fila:hover{background:var(--sub)}
 .my-pick .my-g{margin-top:10px;padding:6px 8px;border-radius:8px;background:var(--sub)}
 .my-pick>.my-grp>.chk{background:var(--pri-l);color:var(--pri-d);margin-top:14px}
 .my-res th:first-child,.my-res td:first-child{min-width:168px}
+
+/* ---- Importar extractos ---- */
+.imp-drop{border:2px dashed var(--brd);border-radius:14px;padding:22px 12px;text-align:center;color:var(--tx2);margin:12px 0}
+.imp-drop.sobre{border-color:var(--pri);background:var(--pri-l);color:var(--pri-d)}
+.imp-barra{height:8px;border-radius:99px;background:var(--sub);overflow:hidden;margin:10px 0}
+.imp-barra>i{display:block;height:100%;background:var(--pri);transition:width .15s}
+.imp-grupo{border-bottom:1px solid var(--brd);padding:10px 0}
+.imp-grupo:last-child{border-bottom:0}
+.imp-grupo select,.imp-grupo input:not([type=checkbox]){width:100%;min-width:0}
+.imp-grupo .row select{width:auto;flex:none}
+.imp-grupo.hecho select{border-color:var(--ing)}
