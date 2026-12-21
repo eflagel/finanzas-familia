@@ -1,6 +1,6 @@
 // Service worker: permite instalar la app y usarla sin conexión.
 // Estrategia: red primero (así las actualizaciones llegan solas) y, si no hay red, copia guardada.
-const VERSION = 'ff-1.4.1';
+const VERSION = 'ff-1.4.2';
 const ARCHIVOS = [
   'index.html', 'config.js', 'manifest.webmanifest', 'css/app.css', 'lib/chart.umd.min.js',
   'js/main.js', 'js/util.js', 'js/merge.js', 'js/cambios.js', 'js/recurrencia.js', 'js/pendientes.js', 'js/calc.js', 'js/mayor.js', 'js/seed.js', 'js/store.js', 'js/ui.js', 'js/nav.js', 'js/nube.js', 'js/nube-auth.js', 'js/nube-graph.js', 'js/exportar.js', 'js/graficos.js', 'js/cotizaciones.js', 'js/calculo.js', 'js/calcui.js', 'js/textos.js',

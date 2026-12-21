@@ -108,6 +108,11 @@ input[type=checkbox],input[type=radio]{width:auto;min-height:0}
 .pills button{flex:none;border:1px solid var(--brd);background:var(--card);border-radius:99px;padding:6px 13px;font-size:13.5px;cursor:pointer;white-space:nowrap}
 .pills button.on{background:var(--pri);color:var(--on-pri);border-color:var(--pri)}
 .mes-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px} .mes-nav b{font-size:17px;text-transform:capitalize}
+.icono:disabled{opacity:.3;cursor:default} .icono:disabled:hover{background:none}
+.mes-pick{position:relative;display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:10px;cursor:pointer} .mes-pick:hover{background:var(--sub)}
+.mes-pick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.mes-nav.cen{max-width:440px;margin-left:auto;margin-right:auto}
+.mes-sub{text-align:center;margin:-4px 0 12px} .mes-sub>div{margin:3px 0} .mes-sub .lnk{padding:0 2px;font-size:inherit}
 
 /* ---- Tablas ---- */
 .tabla-wrap{overflow-x:auto;margin:0 -4px}
