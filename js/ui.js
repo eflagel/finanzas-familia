@@ -20,6 +20,7 @@ const IC = {
   buscar: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
   izq: '<path d="M15 5l-7 7 7 7"/>',
   der: '<path d="M9 5l7 7-7 7"/>',
+  abajo: '<path d="M5 9l7 7 7-7"/>',
   libro: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z"/><path d="M9 8h6M9 12h6"/>',
   tienda: '<path d="M3 9l2-5h14l2 5M3 9h18M5 9v11h14V9M10 20v-6h4v6"/>',
   usuario: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',

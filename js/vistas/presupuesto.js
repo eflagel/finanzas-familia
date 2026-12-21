@@ -2,13 +2,15 @@
 import { S, vivos, porId, alta, modificar, baja, config, monedasEnUso } from '../store.js';
 import * as C from '../calc.js';
 import { esc, fmtMonto, fmtMesLargo, hoy, mesDe, addMeses, parseMonto, fmtPct, cmpCodigo, MONEDAS } from '../util.js';
-import { registrar, pintar } from '../nav.js';
+import { registrar, pintar, ir } from '../nav.js';
 import { ico, hoja, confirmar, toast, acciones, formularios, cambios, valores, campo, selectorCampo } from '../ui.js';
 import { optsConceptos } from './formmov.js';
 import { resolver } from '../calculo.js';
 import { verMovimientos } from './movimientos.js';
 
 let ym = mesDe(hoy()), moneda = null, hAct = null;
+// Abre Presupuesto en el mes indicado (por ejemplo, el que se estaba mirando en Inicio).
+export function verPresupuesto(mes) { if (mes) ym = mes; ir('presupuesto'); }
 const mon = () => moneda || config().monedaBase || 'ARS';
 const clase = p => (p > 100 ? 'mal' : p >= 80 ? 'med' : '');
 

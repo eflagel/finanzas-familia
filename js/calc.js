@@ -93,6 +93,13 @@ export const cmpMovAsc = (a, b) => -cmpMovDesc(a, b);
 // El valor '-' en un filtro significa "sin valor" (p. ej. movimientos sin proveedor).
 const coincide = (valor, filtro) => (filtro === '-' ? !valor : valor === filtro);
 
+// Primer mes («AAAA-MM») que tiene movimientos cargados, o null si todavía no hay ninguno (sirve para no dejar retroceder más allá de los datos).
+export function primerMes(doc) {
+  let min = '';
+  for (const m of doc.movimientos) if (!m._d && m.fecha && (!min || m.fecha < min)) min = m.fecha;
+  return min ? min.slice(0, 7) : null;
+}
+
 export function filtrarMov(doc, idx, f = {}) {
   const txt = f.texto ? norm(f.texto) : '';
   const res = [];
