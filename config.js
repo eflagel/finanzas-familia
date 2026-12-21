@@ -2,7 +2,7 @@
 // Si lo deseas, completa "clientId" ANTES de publicar la app: así tus familiares no tendrán que cargarlo.
 // (También puede cargarse desde la propia app: Más > Ajustes > OneDrive, o llega solo en el enlace de invitación.)
 window.FF_CONFIG = {
-  version: '1.4.0',
+  version: '1.4.1',
   // ID de aplicación (cliente) que Microsoft te da al registrar la app (ver GUIA.md, paso 2).
   clientId: '44308e21-4152-4c6f-8830-67b0606cb435',
   // Tipo de cuentas Microsoft aceptadas. "common" permite cuentas personales (Outlook/Hotmail) y de trabajo/escuela.
